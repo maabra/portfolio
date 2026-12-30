@@ -96,7 +96,7 @@ export default function App() {
           fontSize: '0.84rem',
         }}
       >
-        Built for <strong style={{ color: '#cbd5e1' }}>Matej Abramović</strong> · Three.js + React +
+        Built by <strong style={{ color: '#cbd5e1' }}>Matej Abramović</strong> · Three.js + React +
         Vite ·{' '}
         <a
           href="https://github.com/maabra/portfolio"

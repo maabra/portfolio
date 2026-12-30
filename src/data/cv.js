@@ -1,64 +1,114 @@
 // ============================================================================
-// CV DATA — PLACEHOLDER CONTENT
-// Swap in your real CV text, links, experience, and education here anytime.
+// CV DATA — MATEJ ABRAMOVIĆ (univ. mag. ing. comp.)
 // ============================================================================
 
 export const cvData = {
-  isPlaceholder: true,
+  isPlaceholder: false,
   name: 'Matej Abramović',
-  role: 'Software Engineer · Systems, Graphics & Full-Stack Builder',
-  location: 'Pula / Premantura, Croatia',
-  university: 'Juraj Dobrila University of Pula',
+  title: 'univ. mag. ing. comp.',
+  role: 'Junior Software Developer / Full-Stack Developer',
+  location: 'Premantura, Croatia',
+  phone: '+385 95 515 2150',
+  email: 'matej.abramovic4@gmail.com',
+  linkedinUrl: 'https://linkedin.com/in/matej-abramovic-msc/',
   githubUrl: 'https://github.com/maabra',
-  email: 'placeholder@matejabramovic.dev',
   summary:
-    'Master’s student and hands-on software engineer who builds from the metal up — from classical computer vision pipelines and Unity C# vehicle physics to distributed Docker/DynamoDB backends, custom MVCC databases, and zero-dependency web studios. (Placeholder bio — drop your CV text into src/data/cv.js to update.)',
+    'Master of Engineering in Computer Science with experience in computer vision and software development, supported by two published scientific papers. Experienced in client communication and working with networked software systems. Alongside this, I manage two businesses, involving interpersonal communication, organization and problem-solving. Motivated to further develop my technical expertise and tackle more challenging problems.',
   highlights: [
-    { label: 'Focus', value: 'Computer Vision · C# / Unity · Distributed Systems · Web 3D' },
-    { label: 'Thesis (2026)', value: 'Bottle Detection & Liquid-Level Estimation (OpenCV / Classical CV)' },
-    { label: 'Languages', value: 'C#, Python, JavaScript / TypeScript, Haskell, C, HTML/CSS' },
-    { label: 'Approach', value: 'Interactive tools, deterministic systems, zero-bloat craftsmanship' },
+    { label: 'Degree', value: 'univ. mag. ing. comp. · Juraj Dobrila University of Pula (2026)' },
+    { label: 'Location', value: 'Premantura, Croatia' },
+    { label: 'Publications', value: '2 Peer-Reviewed Scientific Papers (2023 & 2026)' },
+    { label: 'Additional', value: 'Eco Tracker Global (T-Com Digital Incubator 2023) · Category B License' },
+  ],
+  publishedPapers: [
+    {
+      year: '2026',
+      title:
+        'Comparative Evaluation of Classical Vision Procedures for Relative Liquid Fill-Level Estimation in Bottles under Uncontrolled Imaging Conditions',
+    },
+    {
+      year: '2023',
+      title:
+        'Edge Detection Using Vector Quantization And Local Entropy Measures Applied To Spectrogram Component Extraction',
+    },
   ],
   education: [
     {
-      period: '2024 – 2026 (Placeholder)',
-      title: 'M.Sc. in Informatics / Computer Science',
+      period: '2026',
+      title: 'univ. mag. ing. comp. (M.Eng. in Computer Science)',
       org: 'Juraj Dobrila University of Pula',
       details:
-        'Master’s thesis on industrial bottle fill-level detection comparing CIELAB/RGB Euclidean gradients, K-means clustering, and Chan–Vese segmentation. Coursework in Distributed Systems, Functional Programming (Haskell), and Web Applications.',
+        'Master’s thesis on industrial liquid fill-level detection in bottles comparing CIELAB/RGB gradients, K-means, and Chan–Vese segmentation.',
     },
     {
-      period: '2020 – 2024 (Placeholder)',
-      title: 'B.Sc. in Informatics',
-      org: 'Juraj Dobrila University of Pula',
-      details:
-        'Built full-stack web apps (Vue + Node/Express pedigree database), computer vision tools, and desktop utilities.',
+      period: '2018',
+      title: 'Microsoft Technology Associate Certificate',
+      org: 'Algebra, Zagreb',
+      details: 'Advanced MS Office and Windows knowledge.',
+    },
+    {
+      period: 'Secondary',
+      title: 'Secondary Education',
+      org: 'Zagreb School of Administration & Pula School of Economics',
+      details: '',
     },
   ],
   experience: [
     {
-      period: '2023 – Present (Placeholder)',
-      title: 'Independent Full-Stack & Game Developer',
-      org: 'Personal & Client Projects',
+      period: '2018 – present',
+      title: 'Apartments Rental Manager',
+      org: 'Vila Sanja (www.vilasanja.com)',
       bullets: [
-        'Architected Car-Thing, an expansive Unity 6 / C# open-world driving game with raycast suspension physics, graph-driven road loops, and police pursuit AI.',
-        'Built and deployed bilingual static production websites (Vila Sanja Premantura, Matej’s Angels, ASMetal) with custom Python media/template pipelines.',
-        'Created browser-native 3D studios, file workbenches, and educational systems simulators (DualSense Studio, Abra Tools, Strabrata, Meadow Peaks).',
+        'Managing apartments in a multi-unit property, including guest communication, organization, and daily problem-solving.',
+      ],
+    },
+    {
+      period: '2021 – present',
+      title: 'Kennel Owner',
+      org: "Matej's Angels (FCI br. 103/21 · www.matejsangels.com)",
+      bullets: [
+        'Independently managing a Cavalier King Charles Spaniel and Pomeranian kennel, from operations and animal care to customer communication.',
+      ],
+    },
+    {
+      period: '2019',
+      title: 'IT Assistant',
+      org: 'Vodovod d.o.o., Pula',
+      bullets: [
+        'Worked with specialized networked software, communicating with and supporting customers in person and by phone.',
+      ],
+    },
+    {
+      period: '2018',
+      title: 'Archivist',
+      org: 'Gradski ured za prostorno uređenje, Zagreb',
+      bullets: [
+        'Archived correspondence and tender documentation; gained insight into the hierarchical structure of city administration.',
       ],
     },
   ],
   skills: [
     {
-      group: 'Systems & Languages',
-      items: ['C# / .NET', 'Python', 'TypeScript / JS', 'Haskell', 'C', 'SQL & DynamoDB'],
+      group: 'Programming Languages',
+      items: ['Python', 'JavaScript', 'Java', 'C', 'C++', 'C#', 'PHP', 'SQL', 'Haskell', 'HTML', 'CSS'],
     },
     {
-      group: 'Graphics, Games & CV',
-      items: ['Unity 6', 'Three.js / WebGL', 'OpenCV & NumPy', 'Custom Shaders', 'Canvas 2D'],
+      group: 'Frameworks & Backend',
+      items: ['React', 'Vue', 'Node.js', 'FastAPI', '.NET', 'REST API', 'SQLAlchemy', 'Docker', 'Docker Compose', 'Git'],
     },
     {
-      group: 'Web & Infrastructure',
-      items: ['React & Vue', 'Vite', 'FastAPI', 'Docker Compose', 'GitHub Actions / Pages'],
+      group: 'CV, Data, Networking & CAD',
+      items: ['OpenCV', 'NumPy', 'MySQL', 'DynamoDB', 'MATLAB', 'Simulink', 'Wireshark', 'OpenSSL', 'Autodesk Inventor', 'Autodesk CFD', 'Arduino'],
     },
+    {
+      group: 'Platforms & Additional',
+      items: ['Linux', 'macOS', 'Windows', 'Statistical Data Analysis', 'Website Development', 'MS Office (Advanced)'],
+    },
+  ],
+  spokenLanguages: [
+    { name: 'Croatian', level: 'Native' },
+    { name: 'English', level: 'C1–C2' },
+    { name: 'German', level: 'A2–B1' },
+    { name: 'Italian', level: 'A1–A2' },
   ],
 };

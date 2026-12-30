@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Droplets, ExternalLink, Layers, Sparkles, UserCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, Droplets, ExternalLink, Layers, Mail, Phone, Sparkles, UserCheck } from 'lucide-react';
 import BustWaterScene from '../three/BustWaterScene.jsx';
 import MiniObjectCanvas from '../three/MiniObjectCanvas.jsx';
 import { cvData } from '../data/cv.js';
@@ -48,7 +48,7 @@ export default function HomePage({ onNavigate }) {
 
   return (
     <div>
-      {/* HERO: 3D-Printed Scuffed Bust Floating in Graham Norton Splashy Water */}
+      {/* HERO: Scanned 3D-Printed Bust Floating in Graham Norton Splashy Water */}
       <section className="hero-stage">
         <div className="hero-canvas-wrap">
           <BustWaterScene splashTrigger={splashCount} />
@@ -57,12 +57,13 @@ export default function HomePage({ onNavigate }) {
         <div className="hero-overlay">
           <div className="hero-copy">
             <div className="eyebrow">
-              <Sparkles size={14} /> Placeholder 3D-Printed Bust · FDM Layer-Line Shader
+              <Sparkles size={14} /> My 3D-Printed Bust · Scanned from 31 Photos
             </div>
             <h1>{cvData.name}</h1>
             <p style={{ marginTop: 0, marginBottom: '1rem', color: '#cbd5e1' }}>
-              {cvData.role} — floating in a Three.js splashy studio water tank. Click or tap the
-              water anywhere to trigger a splash.
+              <strong>{cvData.title}</strong> · {cvData.role} — floating in a Three.js splashy
+              studio water tank. Click or tap the water anywhere to trigger a splash, or drag to
+              turn the bust.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
               <button
@@ -85,11 +86,19 @@ export default function HomePage({ onNavigate }) {
               >
                 GitHub <ExternalLink size={15} />
               </a>
+              <a
+                className="btn"
+                href={cvData.linkedinUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                LinkedIn <ExternalLink size={15} />
+              </a>
             </div>
           </div>
 
           <div className="hero-controls">
-            <span className="pill warn">Placeholder Bust & CV — ready for real scan & text</span>
+            <span className="pill success">univ. mag. ing. comp. · 2 Published Papers</span>
             <span className="pill">Three.js · Adaptive Desktop & Mobile DPR</span>
           </div>
         </div>
@@ -201,20 +210,51 @@ export default function HomePage({ onNavigate }) {
             </div>
             <h2 style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}>Background & Skills</h2>
           </div>
-          {cvData.isPlaceholder && (
-            <span className="pill warn">Placeholder CV · Edit src/data/cv.js</span>
-          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <a className="btn btn-sm" href={`mailto:${cvData.email}`}>
+              <Mail size={14} /> {cvData.email}
+            </a>
+            <a className="btn btn-sm" href={`tel:${cvData.phone.replace(/\s+/g, '')}`}>
+              <Phone size={14} /> {cvData.phone}
+            </a>
+          </div>
         </div>
 
         <div className="cv-grid">
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div>
-              <h3 style={{ marginBottom: '0.45rem' }}>About</h3>
+              <h3 style={{ marginBottom: '0.45rem' }}>Profile</h3>
               <p style={{ margin: 0 }}>{cvData.summary}</p>
             </div>
 
             <div>
-              <h3 style={{ marginBottom: '0.75rem' }}>Experience</h3>
+              <h3 style={{ marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <BookOpen size={17} color="#38bdf8" /> Published Scientific Papers
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                {cvData.publishedPapers.map((paper, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: '0.7rem 0.85rem',
+                      borderRadius: 10,
+                      background: 'rgba(56, 189, 248, 0.08)',
+                      border: '1px solid rgba(56, 189, 248, 0.22)',
+                    }}
+                  >
+                    <span className="mono" style={{ fontSize: '0.75rem', color: '#38bdf8' }}>
+                      {paper.year}
+                    </span>
+                    <div style={{ fontSize: '0.9rem', color: '#f1f5f9', marginTop: '0.15rem' }}>
+                      {paper.title}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 style={{ marginBottom: '0.75rem' }}>Work Experience</h3>
               {cvData.experience.map((exp, idx) => (
                 <div key={idx} style={{ marginBottom: '1rem' }}>
                   <div
@@ -262,7 +302,9 @@ export default function HomePage({ onNavigate }) {
                     </span>
                   </div>
                   <div style={{ fontSize: '0.88rem', color: '#94a3b8' }}>{edu.org}</div>
-                  <p style={{ margin: '0.3rem 0 0', fontSize: '0.88rem' }}>{edu.details}</p>
+                  {edu.details && (
+                    <p style={{ margin: '0.3rem 0 0', fontSize: '0.88rem' }}>{edu.details}</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -307,6 +349,28 @@ export default function HomePage({ onNavigate }) {
                           {item}
                         </span>
                       ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card">
+              <h3 style={{ marginBottom: '0.85rem' }}>Languages</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.65rem' }}>
+                {cvData.spokenLanguages.map((lang) => (
+                  <div
+                    key={lang.name}
+                    style={{
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: 10,
+                      background: 'rgba(148, 163, 184, 0.08)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{lang.name}</div>
+                    <div className="mono" style={{ fontSize: '0.75rem', color: '#38bdf8' }}>
+                      {lang.level}
                     </div>
                   </div>
                 ))}

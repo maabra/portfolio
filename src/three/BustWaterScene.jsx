@@ -1,181 +1,57 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 /**
- * Generates procedural FDM 3D-printed textures:
- * - Dense horizontal 0.2mm extrusion layer striations
- * - Subtle vertical Z-seam & matte PLA micro-scuffs
- * - Matching bump & roughness maps so light catches every print line
+ * Real scan of the 3D-printed bust, reconstructed from phone photos.
+ * Stands on y = 0, one unit tall, face towards +z.
  */
-function createFDMPrintTextures() {
-  const w = 512;
-  const h = 512;
-
-  const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = w;
-  albedoCanvas.height = h;
-  const actx = albedoCanvas.getContext('2d');
-
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = w;
-  bumpCanvas.height = h;
-  const bctx = bumpCanvas.getContext('2d');
-
-  const roughCanvas = document.createElement('canvas');
-  roughCanvas.width = w;
-  roughCanvas.height = h;
-  const rctx = roughCanvas.getContext('2d');
-
-  // Base warm matte PLA ivory/stone color
-  actx.fillStyle = '#ddd7cc';
-  actx.fillRect(0, 0, w, h);
-  bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, w, h);
-  rctx.fillStyle = '#b8b8b8';
-  rctx.fillRect(0, 0, w, h);
-
-  // Horizontal FDM layer lines (every ~3px with slight extrusion wobble)
-  const layerPitch = 3;
-  for (let y = 0; y < h; y += layerPitch) {
-    const jitter = (Math.sin(y * 0.73) * 0.5 + Math.cos(y * 1.91) * 0.5) * 8;
-    const ridgeTone = Math.round(222 + jitter);
-    const grooveTone = Math.round(186 + jitter * 0.6);
-
-    actx.fillStyle = `rgb(${ridgeTone}, ${ridgeTone - 6}, ${ridgeTone - 15})`;
-    actx.fillRect(0, y, w, 2);
-    actx.fillStyle = `rgb(${grooveTone}, ${grooveTone - 8}, ${grooveTone - 16})`;
-    actx.fillRect(0, y + 2, w, 1);
-
-    // Bump: bright ridge, dark groove
-    bctx.fillStyle = `rgb(${210 + Math.round(jitter)}, ${210 + Math.round(jitter)}, ${210 + Math.round(jitter)})`;
-    bctx.fillRect(0, y, w, 2);
-    bctx.fillStyle = '#2d2d2d';
-    bctx.fillRect(0, y + 2, w, 1);
-
-    // Roughness: grooves slightly rougher, extruded bead crest slightly satin
-    rctx.fillStyle = '#9a9a9a';
-    rctx.fillRect(0, y, w, 2);
-    rctx.fillStyle = '#dedede';
-    rctx.fillRect(0, y + 2, w, 1);
-  }
-
-  // Subtle vertical Z-seam artifact
-  actx.fillStyle = 'rgba(130, 122, 110, 0.28)';
-  actx.fillRect(w * 0.5 - 2, 0, 4, h);
-  bctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-  bctx.fillRect(w * 0.5 - 1, 0, 2, h);
-
-  // Scuffs, sanding marks & micro-imperfections
-  for (let i = 0; i < 240; i++) {
-    const sx = Math.random() * w;
-    const sy = Math.random() * h;
-    const len = 8 + Math.random() * 44;
-    const ang = (Math.random() - 0.5) * 0.65;
-
-    actx.save();
-    actx.translate(sx, sy);
-    actx.rotate(ang);
-    actx.fillStyle = Math.random() > 0.45 ? 'rgba(255, 252, 245, 0.24)' : 'rgba(115, 108, 98, 0.22)';
-    actx.fillRect(0, 0, len, 1 + Math.random() * 2);
-    actx.restore();
-
-    rctx.save();
-    rctx.translate(sx, sy);
-    rctx.rotate(ang);
-    rctx.fillStyle = 'rgba(70, 70, 70, 0.35)';
-    rctx.fillRect(0, 0, len, 2);
-    rctx.restore();
-  }
-
-  const map = new THREE.CanvasTexture(albedoCanvas);
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-
-  [map, bumpMap, roughnessMap].forEach((tex) => {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2.5, 4.2);
-  });
-  map.colorSpace = THREE.SRGBColorSpace;
-
-  return { map, bumpMap, roughnessMap };
-}
+const BUST_URL = `${import.meta.env.BASE_URL}models/bust.glb`;
+const BUST_HEIGHT = 2.75;
+const BUST_BASE_Y = -1.2; // the cut base sits just under the water line
+const PRINT_LAYERS = 180;
 
 /**
- * Builds a stylized placeholder 3D-printed bust.
- * Later, you can replace this group with a GLTFLoader / STLLoader mesh
- * of your real scanned/photographed bust and apply the exact same `fdmMat`.
+ * Satin mint PLA like the real print. The layer lines are drawn in the shader
+ * by height, and fade out when they get too fine for the screen (no shimmer).
  */
-function createPlaceholderBust(fdmMat) {
-  const bust = new THREE.Group();
-
-  // Pedestal base
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.08, 0.32, 32), fdmMat);
-  base.position.y = -1.25;
-  bust.add(base);
-
-  // Shoulders / torso (lathe profile for organic bust sweep)
-  const torsoPts = [
-    new THREE.Vector2(0.01, -1.1),
-    new THREE.Vector2(0.92, -1.08),
-    new THREE.Vector2(1.18, -0.72),
-    new THREE.Vector2(1.12, -0.35),
-    new THREE.Vector2(0.46, -0.1),
-    new THREE.Vector2(0.36, 0.32),
-    new THREE.Vector2(0.01, 0.35),
-  ];
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 40), fdmMat);
-  torso.scale.set(1.06, 1.0, 0.72);
-  bust.add(torso);
-
-  // Cranium / head
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.58, 36, 36), fdmMat);
-  head.scale.set(0.86, 1.12, 0.94);
-  head.position.set(0, 0.88, 0.04);
-  bust.add(head);
-
-  // Jaw / chin sculpt
-  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 24), fdmMat);
-  jaw.scale.set(0.95, 0.88, 0.9);
-  jaw.position.set(0, 0.48, 0.16);
-  bust.add(jaw);
-
-  // Brow ridge
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.11, 0.24), fdmMat);
-  brow.position.set(0, 0.98, 0.43);
-  bust.add(brow);
-
-  // Stylized nose bridge
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 6), fdmMat);
-  nose.rotation.x = Math.PI * 0.14;
-  nose.position.set(0, 0.82, 0.56);
-  bust.add(nose);
-
-  // Ears
-  const earGeo = new THREE.SphereGeometry(0.14, 16, 16);
-  [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(earGeo, fdmMat);
-    ear.scale.set(0.42, 1.15, 0.65);
-    ear.position.set(side * 0.5, 0.84, 0.02);
-    bust.add(ear);
+function createPrintMaterial(geometry) {
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x86cfae,
+    roughness: 0.44,
+    metalness: 0,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.32,
   });
-
-  // Sculpted hair sweep cap
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.61, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), fdmMat);
-  hair.scale.set(0.9, 1.05, 0.98);
-  hair.position.set(0, 0.95, -0.02);
-  hair.rotation.x = -0.22;
-  bust.add(hair);
-
-  // Subtle translucent inner glow ring to highlight placeholder 3D print status
-  bust.traverse((obj) => {
-    if (obj.isMesh) {
-      obj.castShadow = true;
-      obj.receiveShadow = true;
-    }
-  });
-
-  return bust;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFoot = { value: min.y };
+    shader.uniforms.uLayers = { value: PRINT_LAYERS / (max.y - min.y) };
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float uFoot;\nuniform float uLayers;\nvarying float vLayer;\nvarying vec3 vUp;'
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvLayer = (position.y - uFoot) * uLayers;\nvUp = normalMatrix * vec3(0.0, 1.0, 0.0);'
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vLayer;\nvarying vec3 vUp;')
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          float fade = 1.0 - smoothstep(0.22, 0.5, fwidth(vLayer));
+          vec3 up = normalize(vUp);
+          vec3 slope = up - normal * dot(up, normal);
+          normal = normalize(normal - slope * cos(vLayer * 6.2831853) * 0.2 * fade);
+        }`
+      );
+  };
+  return mat;
 }
 
 export default function BustWaterScene({ splashTrigger = 0 }) {
@@ -231,19 +107,43 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
     rimMagenta.position.set(4.5, 2.0, -3.0);
     scene.add(rimMagenta);
 
-    // 3D-printed bust
-    const fdmTextures = createFDMPrintTextures();
-    const fdmMat = new THREE.MeshStandardMaterial({
-      map: fdmTextures.map,
-      bumpMap: fdmTextures.bumpMap,
-      bumpScale: 0.042,
-      roughnessMap: fdmTextures.roughnessMap,
-      roughness: 0.72,
-      metalness: 0.06,
-    });
-    const bust = createPlaceholderBust(fdmMat);
-    bust.position.y = 0.25;
+    // Scanned bust: rises out of the water once it has loaded
+    const bust = new THREE.Group();
+    bust.visible = false;
     scene.add(bust);
+    let disposed = false;
+    let rise = 0;
+    const disposeBust = (root) =>
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.geometry.dispose();
+        obj.material.dispose();
+      });
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(
+      BUST_URL,
+      ({ scene: model }) => {
+        if (disposed) {
+          disposeBust(model);
+          return;
+        }
+        model.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.material.dispose();
+            obj.material = createPrintMaterial(obj.geometry);
+          }
+        });
+        model.scale.multiplyScalar(BUST_HEIGHT);
+        model.position.multiplyScalar(BUST_HEIGHT);
+        const holder = new THREE.Group();
+        holder.position.y = BUST_BASE_Y;
+        holder.add(model);
+        bust.add(holder);
+        bust.visible = true;
+        triggerSplash(1.2);
+      },
+      undefined,
+      (err) => console.error('Bust model could not be loaded', err)
+    );
 
     // Glossy animated Graham Norton splashy water surface
     const segs = isMobile ? 48 : 84;
@@ -279,6 +179,7 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
+        depthWrite: false, // otherwise the rings punch dark holes into the water
       });
       const ring = new THREE.Mesh(ringGeo, mat);
       ring.position.y = -0.54;
@@ -346,9 +247,28 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = ((e.clientY - rect.top) / rect.height) * 2 - 1;
     };
-    const onPointerDown = () => triggerSplash(1.15);
+    // Drag sideways to turn the bust all the way round
+    let dragX = null;
+    let spin = 0;
+    let spinSpeed = 0;
+    const onPointerDown = (e) => {
+      dragX = e.clientX;
+      triggerSplash(1.15);
+    };
+    const onDrag = (e) => {
+      if (dragX === null) return;
+      spinSpeed = (e.clientX - dragX) * 0.009;
+      spin += spinSpeed;
+      dragX = e.clientX;
+    };
+    const onPointerUp = () => {
+      dragX = null;
+    };
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onDrag);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     // Pause rendering when scrolled offscreen
     let isVisible = true;
@@ -360,10 +280,20 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
     );
     observer.observe(container);
 
+    // Keep the face clear of the text card: beside it on wide screens, above it on narrow ones
+    const frameBust = () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      if (w >= 1000) camera.setViewOffset(w, h, -w * 0.2, -h * 0.02, w, h);
+      else camera.setViewOffset(w, h, 0, h * 0.27, w, h);
+      camera.updateProjectionMatrix();
+    };
+    frameBust();
+
     const onResize = () => {
       if (!container) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
+      frameBust();
       renderer.setSize(container.clientWidth, container.clientHeight);
     };
     window.addEventListener('resize', onResize);
@@ -387,8 +317,15 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
       splashEnergy = Math.max(0.25, splashEnergy - dt * 0.55);
 
       // Buoyant Graham Norton floating bob + gentle tilt
-      bust.position.y = 0.22 + Math.sin(t * 1.9) * 0.16 + Math.sin(t * 3.7) * 0.03 * splashEnergy;
-      bust.rotation.y = Math.sin(t * 0.45) * 0.38 + pointer.x * 0.35;
+      if (bust.visible) rise = Math.min(1, rise + dt / 1.6);
+      const sunk = Math.pow(1 - rise, 3) * 3.2;
+      if (dragX === null) {
+        spin += spinSpeed;
+        spinSpeed *= Math.exp(-dt * 3.2);
+      }
+      bust.position.y =
+        0.22 - sunk + Math.sin(t * 1.9) * 0.16 + Math.sin(t * 3.7) * 0.03 * splashEnergy;
+      bust.rotation.y = spin + Math.sin(t * 0.45) * 0.38 + pointer.x * 0.35;
       bust.rotation.z = Math.sin(t * 1.5) * 0.065;
       bust.rotation.x = Math.cos(t * 1.3) * 0.05 + pointer.y * 0.12;
 
@@ -451,11 +388,12 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
       window.removeEventListener('resize', onResize);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onDrag);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      disposed = true;
+      disposeBust(bust);
       renderer.dispose();
-      fdmTextures.map.dispose();
-      fdmTextures.bumpMap.dispose();
-      fdmTextures.roughnessMap.dispose();
-      fdmMat.dispose();
       waterGeo.dispose();
       waterMat.dispose();
       ringGeo.dispose();
@@ -467,5 +405,5 @@ export default function BustWaterScene({ splashTrigger = 0 }) {
     };
   }, []);
 
-  return <div ref={mountRef} style={{ width: '100%', height: '100%', cursor: 'pointer' }} />;
+  return <div ref={mountRef} style={{ width: '100%', height: '100%', cursor: 'grab', touchAction: 'pan-y' }} />;
 }
