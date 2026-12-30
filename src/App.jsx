@@ -1,122 +1,123 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { floors, floorOf } from './routes.js';
-import { Lang, reduced } from './lib.jsx';
-import Doors from './Doors.jsx';
-import { magnet, onScroll, view } from './snap.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { clamp, Lang, useT } from './lib.jsx';
+import { magnet } from './snap.js';
+import { mountStage } from './head/stage.js';
+import { CHAPTERS } from './Chapters.jsx';
+import About from './About.jsx';
+import Profile from './Profile.jsx';
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// the dark edge of each poster, for the ground under the words in tall windows
+const EDGE = ['#0b0705', '#0a241b', '#260c04', '#2a190b', '#22060b', '#052a2a', '#0b1d31', '#180c05', '#07100d'];
 
 export default function App() {
-  const [lang, setLangState] = useState(() => localStorage.getItem('lang') || (navigator.language?.startsWith('hr') ? 'hr' : 'en'));
-  const [floor, setFloor] = useState(() => floorOf(location.hash));
-  const [target, setTarget] = useState(floor);
-  const [open, setOpen] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [top, setTop] = useState(true);
-  const busy = useRef(0);
-  const t = (en, hr) => (lang === 'hr' ? hr : en);
-
-  const setLang = (l) => {
-    localStorage.setItem('lang', l);
-    setLangState(l);
-  };
-
-  // The home page reports when its scene is drawn. The doors never wait longer than that or 3.5 s.
-  const ready = useCallback(() => setOpen(true), []);
-  useEffect(() => {
-    if (floor !== 0) floors[floor].load().then(() => wait(350)).then(ready);
-    const id = setTimeout(ready, 3500);
-    return () => clearTimeout(id);
-  }, []);
-
-  useEffect(() => {
-    const go = async () => {
-      const next = floorOf(location.hash);
-      setMenu(false);
-      if (next === floor) return;
-      const run = ++busy.current;
-      setTarget(next);
-      setOpen(false);
-      await Promise.all([floors[next].load?.(), wait(reduced() ? 120 : 780)]);
-      if (run !== busy.current) return;
-      setFloor(next);
-      await wait(next === 0 ? 500 : 260);
-      if (run === busy.current) setOpen(true);
-    };
-    window.addEventListener('hashchange', go);
-    return () => window.removeEventListener('hashchange', go);
-  }, [floor]);
-
-  useEffect(() => {
-    const el = view();
-    const f = () => setTop(el.scrollTop < el.clientHeight * 0.7);
-    f();
-    el.focus({ preventScroll: true });
-    const off = [onScroll(f), magnet(el)];
-    return () => off.forEach((x) => x());
-  }, [floor]);
-
+  const [lang, setLang] = useState(() => { try { return localStorage.getItem('lang') || (navigator.language?.startsWith('hr') ? 'hr' : 'en'); } catch { return 'en'; } });
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = floor ? `${floors[floor].name[lang]} · Matej Abramović` : 'Matej Abramović';
-  }, [floor, lang]);
+    try { localStorage.setItem('lang', lang); } catch { /* private window */ }
+  }, [lang]);
+  const value = useMemo(() => ({ lang, setLang }), [lang]);
+  return <Lang.Provider value={value}><Head lang={lang} setLang={setLang} /></Lang.Provider>;
+}
+
+function Head({ lang, setLang }) {
+  const t = useT();
+  const canvas = useRef(null);
+  const view = useRef(null);
+  const stage = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [now, setNow] = useState(0);
+  const [states, setStates] = useState({});
+  const [menu, setMenu] = useState(false);
+  const [sheet, setSheet] = useState(null);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('locked', menu);
-    const esc = (e) => e.key === 'Escape' && setMenu(false);
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [menu]);
+    const s = mountStage(canvas.current, {
+      onReady: () => { setReady(true); s.start(); },
+      onState: (i, v) => setStates((o) => ({ ...o, [i]: v })),
+    });
+    stage.current = s;
+    const el = view.current;
+    const scroll = () => {
+      const y = el.scrollTop / el.clientHeight;
+      s.scroll(y);
+      setNow(Math.min(CHAPTERS.length + 1, Math.round(y)));
+      el.parentElement.style.setProperty('--end', clamp((y - CHAPTERS.length - 1) * 1.8));
+    };
+    scroll();
+    el.focus({ preventScroll: true });
+    el.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('resize', scroll);
+    const off = magnet(el);
+    return () => {
+      el.removeEventListener('scroll', scroll);
+      window.removeEventListener('resize', scroll);
+      off();
+      s.dispose();
+    };
+  }, []);
+  useEffect(() => {
+    const f = (e) => e.key === 'Escape' && (setMenu(false), setSheet(null));
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, []);
 
-  const jump = (id) => (e) => {
+  const go = useCallback((i) => {
     setMenu(false);
-    if (floor === 0) {
-      e.preventDefault();
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    } else sessionStorage.setItem('jump', id);
+    view.current.scrollTo({ top: i * view.current.clientHeight, behavior: 'smooth' });
+  }, []);
+  const free = (e) => !e.target.closest('.words, .about, header, .menu, .sheet');
+  const hand = (f) => (e) => free(e) && stage.current?.[f](e);
+  const hover = useRef(0);
+  const move = (e) => {
+    stage.current?.move(e);
+    if (e.pointerType !== 'mouse' || performance.now() - hover.current < 60) return;
+    hover.current = performance.now();
+    view.current.style.cursor = free(e) && stage.current?.over(e) ? 'pointer' : '';
   };
-
-  const Page = floors[floor].page;
+  const last = CHAPTERS.length + 1;
+  const names = [t('The head', 'Glava'), ...CHAPTERS.map((c) => c.name(t)), t('Who made this', 'Tko je ovo napravio')];
+  const Sheet = sheet !== null && CHAPTERS[sheet].Story;
   return (
-    <Lang.Provider value={{ lang, setLang }}>
-      <header className={`bar ${floor === 0 && top ? 'bare' : ''} ${menu ? 'menu-open' : ''}`}>
-        <a href="#/" className="mono" aria-label={t('Matej Abramović, home', 'Matej Abramović, početna')} onClick={jump('top')}>
-          <svg viewBox="0 0 48 40" aria-hidden="true">
-            <path d="M2 38V4l11 19L24 4l11 34M24 4v34M28 26h9" fill="none" stroke="currentColor" strokeWidth="3" />
-            <path d="M7 38V20M46 38 35 4" fill="none" stroke="currentColor" strokeWidth="1.4" />
-          </svg>
-        </a>
-        <div className="bar-right">
-          <button type="button" className="lang" onClick={() => setLang(lang === 'en' ? 'hr' : 'en')} aria-label={t('Prebaci na hrvatski', 'Switch to English')}>
-            <span className={lang === 'en' ? 'on' : ''}>EN</span>
-            <span className={lang === 'hr' ? 'on' : ''}>HR</span>
-          </button>
-          <button type="button" className="burger" aria-expanded={menu} onClick={() => setMenu(!menu)} aria-label={menu ? t('Close menu', 'Zatvori izbornik') : t('Open menu', 'Otvori izbornik')}>
-            <i /><i /><i />
-          </button>
-        </div>
-      </header>
-
-      <nav className={`menu ${menu ? 'show' : ''}`} inert={!menu} aria-label={t('Main menu', 'Glavni izbornik')}>
-        <div className="menu-in">
-          {floors.slice(1).map((f, i) => (
-            <a key={f.hash} href={f.hash} style={{ '--i': i }} aria-current={floor === i + 1 ? 'page' : undefined}>{f.name[lang]}</a>
-          ))}
-          <div className="menu-small" style={{ '--i': 5 }}>
-            <a href="#/" onClick={jump('top')}>{t('Home', 'Početna')}</a>
-            <a href="#/" onClick={jump('sites')}>{t('Websites', 'Web stranice')}</a>
-            <a href="#/" onClick={jump('toys')}>{t('Smaller things', 'Manji projekti')}</a>
-            <a href="#/" onClick={jump('about')}>{t('About and contact', 'O meni i kontakt')}</a>
+    <div className={`app ${ready ? 'ready' : ''}`} style={{ '--now': now }}>
+      <canvas ref={canvas} className="stage" aria-hidden="true" />
+      <div className="ground" style={{ background: EDGE[now] }} aria-hidden="true" />
+      <div className="shade" aria-hidden="true" />
+      <main className="view" ref={view} tabIndex={-1} onPointerDown={hand('down')} onPointerMove={move} onPointerUp={(e) => stage.current?.up(e)} onPointerCancel={(e) => stage.current?.up(e)}>
+        <section className={`floor hero snap ${now === 0 ? 'on' : ''}`}>
+          <div className="words">
+            <h1><span>Matej</span> <span>Abramović</span></h1>
+            <p>{t('I write software, in Premantura. Everything below can be experienced.', 'Pišem softver, u Premanturi. Sve ispod možeš doživjeti.')}</p>
+            <button type="button" className="key" onClick={() => go(1)}>{t('Open my head', 'Otvori mi glavu')}</button>
           </div>
-        </div>
-      </nav>
-
-      <main key={floor} className={`view ${floor ? '' : 'home'}`} tabIndex={-1}>
-        <Suspense fallback={null}>
-          <Page ready={ready} open={open} />
-        </Suspense>
+        </section>
+        {CHAPTERS.map((C, i) => (
+          <section key={C.id} id={C.id} className={`floor snap ${now === i + 1 ? 'on' : ''}`} aria-label={C.name(t)}>
+            <div className="words">
+              <h2>{C.name(t)}</h2>
+              <C.Body t={t} s={states[i] ?? {}} act={(...a) => stage.current?.act(i, ...a)} more={C.Story && (() => setSheet(i))} />
+            </div>
+          </section>
+        ))}
+        <section className={`last snap ${now === last ? 'on' : ''}`} id="about"><About /></section>
       </main>
-      <Doors open={open} floor={target} />
-    </Lang.Provider>
+      <header>
+        <button type="button" className="home" onClick={() => go(0)} tabIndex={now ? 0 : -1} data-show={now > 0}>Matej Abramović</button>
+        <button type="button" className="lang" onClick={() => setLang(lang === 'en' ? 'hr' : 'en')} aria-label={lang === 'en' ? 'Prebaci na hrvatski' : 'Switch to English'}><b aria-hidden="true" data-on={lang === 'en'}>EN</b><b aria-hidden="true" data-on={lang === 'hr'}>HR</b></button>
+        <Profile now={now} open={menu} onClick={() => setMenu(!menu)} label={t('All parts of the head', 'Svi dijelovi glave')} />
+      </header>
+      <nav className={`menu ${menu ? 'open' : ''}`} inert={!menu} onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
+        <ol>{names.map((n, i) => <li key={i} style={{ '--i': i }}><button type="button" aria-current={i === now} onClick={() => go(i)}>{n}</button></li>)}</ol>
+      </nav>
+      {Sheet && (
+        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setSheet(null)} role="dialog" aria-modal="true" aria-label={CHAPTERS[sheet].name(t)}>
+          <article>
+            <button type="button" className="close" autoFocus onClick={() => setSheet(null)}>{t('Close', 'Zatvori')}</button>
+            <h2>{CHAPTERS[sheet].name(t)}</h2>
+            <Sheet t={t} />
+          </article>
+        </div>
+      )}
+      <div className="wait" aria-hidden={ready}><i /><p>{t('Printing my head…', 'Printam si glavu…')}</p></div>
+    </div>
   );
 }

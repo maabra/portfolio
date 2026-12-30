@@ -1,0 +1,329 @@
+import * as THREE from 'three';
+import { audio, clamp, clink, damp, seeded, tone } from '../../lib.jsx';
+import { loadModel } from '../../three/kit.js';
+import { Build } from '../build.js';
+
+// Behind the forehead: the driving game runs round the brain all day.
+const N = 360;
+const SETUPS = { rubber: { grip: 15, gas: 7.5, top: 10.5 }, ice: { grip: 5.2, gas: 6, top: 10 }, rocket: { grip: 17, gas: 15, top: 17 } };
+
+function brain() {
+  const g = new THREE.SphereGeometry(1, 150, 96);
+  const p = g.attributes.position;
+  const c = new Float32Array(p.count * 3);
+  const hi = new THREE.Color('#f7a9a0');
+  const lo = new THREE.Color('#8e2f3c');
+  const t = new THREE.Color();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const wx = v.x * 3 + Math.sin(v.y * 5.1 + v.z * 3) * 0.55;
+    const wy = v.y * 3 + Math.sin(v.z * 4.7 + v.x * 4) * 0.55;
+    const wz = v.z * 3 + Math.sin(v.x * 5.3 + v.y * 3.3) * 0.55;
+    const n = Math.sin(wx * 2.3 + Math.sin(wz * 1.7) * 1.2) * Math.sin(wy * 2.5 + 1) + Math.sin(wz * 2.6 + Math.sin(wx * 1.9) * 1.3) * 0.8;
+    const fold = Math.min(1, Math.abs(n) * 1.7);
+    const mid = Math.min(1, Math.abs(v.x) / 0.16);
+    const r = 0.9 + 0.1 * fold ** 0.6 - (1 - mid) ** 2 * 0.2;
+    p.setXYZ(i, v.x * r * 0.92, Math.max(v.y * r * 0.86, -0.42), v.z * r * 1.16);
+    t.lerpColors(lo, hi, (0.2 + 0.8 * fold ** 0.8) * (0.45 + 0.55 * mid)).toArray(c, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+export function race(ctx) {
+  const { group, inner } = ctx;
+  const rnd = seeded(8);
+  // the line: along the inside of the forehead, with three tight bends
+  const raw = Array.from({ length: N }, (_, i) => {
+    const a = (i / N) * Math.PI * 2;
+    const pinch = Math.max(0, Math.sin(a * 3 + 1.1)) ** 2 * 1.45;
+    const r = inner(a) - 1.02 - pinch;
+    return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
+  });
+  const P = raw.map((_, i) => {
+    const v = new THREE.Vector3();
+    for (let k = -4; k <= 4; k++) v.add(raw[(i + k + N) % N]);
+    return v.multiplyScalar(1 / 9);
+  });
+  const T = P.map((_, i) => P[(i + 1) % N].clone().sub(P[(i + N - 1) % N]).normalize());
+  const L = P.map((p, i) => p.distanceTo(P[(i + 1) % N]));
+  const K = P.map((_, i) => {
+    let sum = 0;
+    for (let k = -3; k <= 3; k++) {
+      const q = (i + k + N) % N;
+      const n = T[(q + 3) % N];
+      const m = T[(q + N - 3) % N];
+      sum += Math.atan2(m.x * n.z - m.z * n.x, m.dot(n)) / (6 * L[q]);
+    }
+    return sum / 7;
+  });
+  const strip = (w0, w1, y, color) => {
+    const p = [];
+    const c = [];
+    const idx = [];
+    const q = new THREE.Color();
+    for (let i = 0; i <= N; i++) {
+      const k = i % N;
+      const nx = -T[k].z;
+      const nz = T[k].x;
+      p.push(P[k].x + nx * w0, y, P[k].z + nz * w0, P[k].x + nx * w1, y, P[k].z + nz * w1);
+      q.set(typeof color === 'function' ? color(k) : color);
+      c.push(q.r, q.g, q.b, q.r, q.g, q.b);
+      if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, ctx.std({ roughness: 0.75, side: THREE.DoubleSide }));
+    m.receiveShadow = true;
+    group.add(m);
+  };
+  ctx.floor((x) => {
+    x.fillStyle = '#e7b45c';
+    x.fillRect(-12, -12, 24, 24);
+    for (let i = 0; i < 3500; i++) {
+      x.fillStyle = rnd() < 0.5 ? 'rgba(150,90,30,.16)' : 'rgba(255,235,180,.2)';
+      x.beginPath();
+      x.arc(rnd() * 14 - 7, rnd() * 14 - 7, 0.02 + rnd() * 0.06, 0, 7);
+      x.fill();
+    }
+    x.strokeStyle = 'rgba(150,80,24,.4)';
+    x.lineWidth = 0.035;
+    for (let r = 0.4; r < 3.4; r += 0.26) { x.beginPath(); x.ellipse(0, -0.1, r, r * 1.15, 0, 0, 7); x.stroke(); }
+  });
+  strip(-0.86, 0.86, 0.05, (k) => (Math.floor(k / 4) % 2 ? '#fff3df' : '#d2371f'));
+  strip(-0.7, 0.7, 0.07, '#3a3331');
+  strip(-0.05, 0.05, 0.085, '#0d0a08');
+  strip(-0.13, -0.08, 0.09, '#e9b45a');
+  strip(0.08, 0.13, 0.09, '#e9b45a');
+
+  const b = new Build();
+  // start line and gate
+  const s0 = 90; // straight in front of the viewer
+  const gx = P[s0];
+  const ry = Math.atan2(T[s0].x, T[s0].z);
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) {
+    const u = -0.61 + i * 0.175;
+    const f = (k - 0.5) * 0.17;
+    b.box(0.17, 0.01, 0.16, (i + k) % 2 ? '#f8efe0' : '#161210', gx.x - T[s0].z * u + T[s0].x * f, 0.088, gx.z + T[s0].x * u + T[s0].z * f, { ry });
+  }
+  // tyres on the outside of the bends
+  for (let i = 0; i < N; i += 5) {
+    if (Math.abs(K[i]) < 0.33) continue;
+    const side = K[i] > 0 ? 1 : -1;
+    const x = P[i].x + T[i].z * side * 1.02;
+    const z = P[i].z - T[i].x * side * 1.02;
+    if (Math.hypot(x, z) > inner(Math.atan2(z, x)) - 0.05) continue;
+    b.ring(0.1, 0.055, i % 2 ? '#241d1a' : '#f4e6cf', x, 0.09, z, { rx: Math.PI / 2, seg: 14 }).ring(0.1, 0.055, '#241d1a', x, 0.2, z, { rx: Math.PI / 2, seg: 14 });
+  }
+  const cypress = (x, z, s) => b.cyl(0.05 * s, 0.2 * s, '#6e431f', x, 0, z, { seg: 6 }).add(new THREE.SphereGeometry(0.24 * s, 12, 12), '#3f6b36', x, 0.95 * s, z, { sy: 3 });
+  const free = (x, z, d) => P.every((p) => Math.hypot(p.x - x, p.z - z) > d) && Math.hypot(x, z) < inner(Math.atan2(z, x)) - 0.3 && Math.hypot(x, z / 1.15) > 2.45;
+  let n = 0;
+  for (let i = 0; i < 900 && n < 15; i++) {
+    const x = rnd() * 12 - 6;
+    const z = rnd() * 12 - 6;
+    if (!free(x, z, 1.18)) continue;
+    n++;
+    if (n % 4 === 0) b.soft(0.7, 0.5, 0.6, 0.05, ['#f6e3c4', '#d98a5a', '#8fb9b0'][n % 3], x, 0, z, { ry: rnd() * 6 }).add(new THREE.ConeGeometry(0.56, 0.4, 4), '#b4431f', x, 0.7, z, { ry: 0.78 });
+    else cypress(x, z, 0.65 + rnd() * 0.5);
+  }
+  group.add(b.mesh(ctx.std({ roughness: 0.8 })));
+
+  const mind = new THREE.Mesh(brain(), ctx.phys({ roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.3 }));
+  mind.castShadow = mind.receiveShadow = true;
+  mind.position.set(0, 0.7, -0.1);
+  mind.scale.setScalar(1.62);
+  group.add(mind);
+
+  const car = new THREE.Group();
+  const shell = new THREE.Group();
+  car.add(shell);
+  group.add(car);
+  let wheels = [];
+  loadModel('toy-car').then((m) => {
+    m.scale.setScalar(0.56);
+    m.traverse((o) => {
+      if (o.isMesh) o.castShadow = true;
+      if (/^Wheel[AB]_/.test(o.name)) wheels.push(o);
+    });
+    shell.add(m);
+  });
+
+  // dust
+  const DUST = 40;
+  const dust = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), ctx.std({ color: 0xffe9c4, vertexColors: false, roughness: 1 }), DUST);
+  const puffs = Array.from({ length: DUST }, () => ({ t: 9, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+  const Mx = new THREE.Matrix4();
+  dust.frustumCulled = false;
+  group.add(dust);
+  let di = 0;
+  const puff = (p, vx, vz) => {
+    const q = puffs[di++ % DUST];
+    q.t = 0;
+    q.p.set(p.x + (Math.random() - 0.5) * 0.4, 0.15, p.z + (Math.random() - 0.5) * 0.4);
+    q.v.set(vx + Math.random() - 0.5, 0.6 + Math.random() * 0.6, vz + Math.random() - 0.5);
+  };
+
+  let set = SETUPS.rubber;
+  let s = s0; // place on the line, in samples
+  let v = 0;
+  let gas = false;
+  let touched = false;
+  let lap = 0;
+  let laps = 0;
+  let best = 0;
+  let last = 0;
+  let offs = 0;
+  let fly = null;
+  let lean = 0;
+  let hum = null;
+  const tell = () => ctx.state({ laps, best, last, offs, off: !!fly, going: touched });
+  const at = (f, a) => {
+    const i = Math.floor(f) % N;
+    return (a ?? P)[i].clone().lerp((a ?? P)[(i + 1) % N], f - Math.floor(f));
+  };
+  const motor = (on) => {
+    if (on && !hum && touched) {
+      try {
+        const a = audio();
+        const o = a.createOscillator();
+        const o2 = a.createOscillator();
+        const f = a.createBiquadFilter();
+        const g = a.createGain();
+        o.type = 'sawtooth';
+        o2.type = 'square';
+        f.type = 'lowpass';
+        f.frequency.value = 420;
+        g.gain.value = 0;
+        o.connect(f);
+        o2.connect(f);
+        f.connect(g).connect(a.destination);
+        o.start();
+        o2.start();
+        hum = { o, o2, f, g, a };
+      } catch { /* silent car */ }
+    }
+    if (!on && hum) {
+      hum.g.gain.setTargetAtTime(0, hum.a.currentTime, 0.05);
+      const h = hum;
+      setTimeout(() => { h.o.stop(); h.o2.stop(); }, 300);
+      hum = null;
+    }
+  };
+  const up = new THREE.Vector3(0, 1, 0);
+  return {
+    act(what, value) {
+      if (what === 'gas') {
+        if (value && !touched) {
+          touched = true;
+          lap = 0;
+          laps = 0;
+          offs = 0;
+          motor(true);
+        }
+        gas = value;
+      }
+      if (what === 'setup') { set = SETUPS[value]; best = 0; last = 0; laps = 0; offs = 0; }
+      tell();
+    },
+    tap() {},
+    active(on) {
+      if (!on) gas = false;
+      motor(on);
+      if (on) tell();
+    },
+    dispose() { motor(false); },
+    tick(dt, time) {
+      const k = Math.abs(K[Math.floor(s) % N]);
+      if (!fly) {
+        let push = gas;
+        if (!touched) {
+          // nobody is driving: a calm lap, braking before the bends
+          let worst = 0;
+          for (let i = 0; i < 26; i++) worst = Math.max(worst, Math.abs(K[Math.floor(s + i) % N]) * (1 - i / 60));
+          push = v < Math.sqrt((SETUPS.rubber.grip * 0.4) / Math.max(0.12, worst));
+        }
+        v += ((push ? set.gas : 0) - v * (push ? set.gas / set.top : 0.85) - (push ? 0 : 1.6)) * dt;
+        v = Math.max(0, v);
+        const s1 = s + (v * dt) / L[Math.floor(s) % N];
+        if (touched) lap += dt;
+        if ((s < s0 && s1 >= s0) || (s < s0 + N && s1 >= s0 + N)) {
+          if (touched && lap > 1.5) {
+            laps++;
+            last = lap;
+            if (!best || lap < best) {
+              best = lap;
+              clink(0.8);
+            } else tone(660, 0.2, { type: 'triangle', vol: 0.08 });
+            tell();
+          }
+          lap = 0;
+        }
+        s = s1 % N;
+        const pull = v * v * k;
+        const p = at(s);
+        const t = at(s, T).normalize();
+        const kk = K[Math.floor(s) % N];
+        lean = damp(lean, clamp(pull / set.grip) * -Math.sign(kk), 9, dt);
+        if (pull > set.grip * 0.72 && Math.random() < 0.6) puff(p, 0, 0);
+        car.position.set(p.x, 0.09, p.z);
+        car.rotation.set(0, Math.atan2(t.x, t.z) + lean * 0.42, 0);
+        shell.rotation.set(-(push ? 0.03 : -0.02), 0, lean * 0.16);
+        shell.position.y = Math.abs(Math.sin(time * 26)) * 0.008 * Math.min(1, v);
+        if (touched && pull > set.grip) {
+          const out = new THREE.Vector3(t.z, 0, -t.x).multiplyScalar(Math.sign(kk));
+          fly = { t: 0, v: t.multiplyScalar(v * 0.85).addScaledVector(out, v * 0.35).setY(3.4 + v * 0.28), r: new THREE.Vector3(4 + Math.random() * 4, 3, (Math.random() - 0.5) * 9) };
+          offs++;
+          for (let i = 0; i < 12; i++) puff(p, out.x * 2, out.z * 2);
+          tone(520, 0.7, { type: 'triangle', vol: 0.12, slide: -400 });
+          tell();
+        }
+      } else {
+        fly.t += dt;
+        fly.v.y -= 15 * dt;
+        car.position.addScaledVector(fly.v, dt);
+        shell.rotation.x += fly.r.x * dt;
+        shell.rotation.y += fly.r.y * dt;
+        shell.rotation.z += fly.r.z * dt;
+        const inside = Math.hypot(car.position.x, car.position.z) < inner(Math.atan2(car.position.z, car.position.x));
+        if (inside && car.position.y < 0.15 && fly.v.y < 0) {
+          car.position.y = 0.15;
+          fly.v.multiplyScalar(0.6).setY(-fly.v.y * 0.75);
+          fly.r.multiplyScalar(0.6);
+          for (let i = 0; i < 4; i++) puff(car.position, 0, 0);
+          tone(110, 0.12, { type: 'triangle', vol: 0.12 });
+        }
+        if (fly.t > 1.5) {
+          fly = null;
+          v = 0;
+          lap = 0;
+          s = (s0 - 14 + N) % N;
+          shell.rotation.set(0, 0, 0);
+          clink(0.4);
+          tell();
+        }
+      }
+      wheels.forEach((w) => (w.rotation.x += (v * dt) / 0.2));
+      if (hum) {
+        hum.o.frequency.setTargetAtTime(46 + v * 11, hum.a.currentTime, 0.04);
+        hum.o2.frequency.setTargetAtTime(23 + v * 5.6, hum.a.currentTime, 0.04);
+        hum.f.frequency.setTargetAtTime(260 + v * 90 + (gas ? 300 : 0), hum.a.currentTime, 0.05);
+        hum.g.gain.setTargetAtTime(fly ? 0 : 0.012 + (gas ? 0.028 : 0) + v * 0.0012, hum.a.currentTime, 0.06);
+      }
+      const beat = 1 + Math.max(0, Math.sin(time * (2.4 + v * 0.7))) ** 6 * (0.015 + v * 0.0035);
+      mind.scale.set(1.62 * beat, 1.62 * beat, 1.62 * beat);
+      mind.rotation.y = Math.sin(time * 0.25) * 0.12;
+      puffs.forEach((q, i) => {
+        q.t += dt;
+        const f = clamp(1 - q.t / 0.7);
+        q.p.addScaledVector(q.v, dt);
+        dust.setMatrixAt(i, Mx.makeRotationAxis(up, i).scale(new THREE.Vector3().setScalar(f * (0.6 + q.t * 2) + 1e-4)).setPosition(q.p));
+      });
+      dust.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
