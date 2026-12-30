@@ -48,9 +48,14 @@ export default function HomePage({ onNavigate }) {
         ))}
       </aside>
 
-      {/* HERO: 3D BUST & POOL WITH INSTANT MATERIAL & LIGHTING PRESETS */}
+      {/* HERO: CLEAN HEADER -> UNOBSTRUCTED 3D POOL -> CONTROLS & ROOMS BELOW */}
       <section className="pool-stage">
-        <div className="pool-canvas-layer">
+        <div className="pool-wall-header">
+          <h1 className="pool-name">{cvData.name}</h1>
+          <p className="pool-intro">{t.intro}</p>
+        </div>
+
+        <div className="pool-canvas-viewport">
           <BustWaterScene
             splashTrigger={splashCount}
             bustFinish={bustFinish}
@@ -60,18 +65,18 @@ export default function HomePage({ onNavigate }) {
             onHoverRoom={setHoveredRoom}
             fallbackText={t.webglFallback}
           />
+          <button
+            type="button"
+            className="deco-btn primary pool-float-splash"
+            onClick={() => setSplashCount((c) => c + 1)}
+          >
+            {t.splashBtn}
+          </button>
         </div>
-
-        <div className="pool-wall-header">
-          <h1 className="pool-name">{cvData.name}</h1>
-          <p className="pool-intro">{t.intro}</p>
-        </div>
-
-        <div aria-hidden="true" />
 
         <div className="pool-controls-bar">
-          {/* Interactive Premade Presets Bar */}
-          <div className="preset-bar" style={{ pointerEvents: 'auto' }}>
+          {/* Interactive Premade Presets Bar — cleanly below the 3D scene */}
+          <div className="preset-bar">
             <span className="preset-label">{lang === 'en' ? 'Bust finish:' : 'Materijal:'}</span>
             {FINISH_PRESETS.map((f) => (
               <button
@@ -84,7 +89,7 @@ export default function HomePage({ onNavigate }) {
               </button>
             ))}
 
-            <span className="preset-label" style={{ marginLeft: '0.5rem' }}>
+            <span className="preset-label" style={{ marginLeft: '0.35rem' }}>
               {lang === 'en' ? 'Lighting:' : 'Svjetlo:'}
             </span>
             {MOOD_PRESETS.map((m) => (
@@ -98,39 +103,20 @@ export default function HomePage({ onNavigate }) {
               </button>
             ))}
 
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="deco-btn primary"
-                onClick={() => setSplashCount((c) => c + 1)}
-              >
-                {t.splashBtn}
-              </button>
-              <button
-                type="button"
-                className={`deco-btn ${autoSpin ? 'active' : ''}`}
-                onClick={() => setAutoSpin((s) => !s)}
-              >
-                {autoSpin
-                  ? lang === 'en'
-                    ? 'Pause turn'
-                    : 'Zaustavi okret'
-                  : lang === 'en'
-                  ? 'Auto turn'
-                  : 'Automatski okret'}
-              </button>
-            </div>
-          </div>
-
-          <div className="pool-utility-row">
-            <div className="pool-extra-links">
-              <button type="button" className="deco-btn" onClick={() => onNavigate('#/websites')}>
-                {t.moreWebsites}
-              </button>
-              <button type="button" className="deco-btn" onClick={() => onNavigate('#/lab')}>
-                {t.moreAutomat}
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`deco-btn ${autoSpin ? 'active' : ''}`}
+              onClick={() => setAutoSpin((s) => !s)}
+              style={{ marginLeft: 'auto' }}
+            >
+              {autoSpin
+                ? lang === 'en'
+                  ? 'Pause turn'
+                  : 'Zaustavi okret'
+                : lang === 'en'
+                ? 'Auto turn'
+                : 'Automatski okret'}
+            </button>
           </div>
 
           <ul className="pool-room-list">
@@ -150,6 +136,15 @@ export default function HomePage({ onNavigate }) {
               </li>
             ))}
           </ul>
+
+          <div className="pool-extra-links">
+            <button type="button" className="deco-btn" onClick={() => onNavigate('#/websites')}>
+              {t.moreWebsites}
+            </button>
+            <button type="button" className="deco-btn" onClick={() => onNavigate('#/lab')}>
+              {t.moreAutomat}
+            </button>
+          </div>
         </div>
       </section>
 

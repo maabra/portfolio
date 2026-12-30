@@ -71,15 +71,32 @@ function PavilionShell() {
           <a
             href="#/"
             className="enamel-brand"
+            aria-label="Matej Abramović home"
             onClick={(e) => {
               e.preventDefault();
               navigate('#/');
             }}
           >
-            Matej Abramović
+            MA
           </a>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <nav className={`enamel-links ${menuOpen ? 'open' : ''}`} aria-label="Rooms">
+            {navItems.map((item) => (
+              <a
+                key={item.hash}
+                href={item.hash}
+                className={`enamel-sign ${route === item.hash ? 'active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(item.hash);
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <div className="lang-switch" role="group" aria-label="Language">
               <button
                 type="button"
@@ -108,22 +125,6 @@ function PavilionShell() {
               {menuOpen ? t.closeMenu : t.menu}
             </button>
           </div>
-
-          <nav className={`enamel-links ${menuOpen ? 'open' : ''}`} aria-label="Rooms">
-            {navItems.map((item) => (
-              <a
-                key={item.hash}
-                href={item.hash}
-                className={`enamel-sign ${route === item.hash ? 'active' : ''}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(item.hash);
-                }}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
         </div>
       </header>
 

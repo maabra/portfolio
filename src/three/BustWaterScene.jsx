@@ -436,11 +436,12 @@ export default function BustWaterScene({
       interactiveObjects.push(group);
     };
 
-    registerFloat('bottle', '#/bottle', buildDecoBottle(), [-2.55, -0.35, 1.35], 0.4);
+    const spread = isMobile ? 0.56 : 1.0;
+    registerFloat('bottle', '#/bottle', buildDecoBottle(), [-2.55 * spread, -0.35, 1.35], 0.4);
 
     const carHolder = new THREE.Group();
     const carWheels = [];
-    registerFloat('car', '#/car-thing', carHolder, [-1.45, -0.45, 2.25], 0.65);
+    registerFloat('car', '#/car-thing', carHolder, [-1.45 * spread, -0.45, 2.25], 0.65);
 
     loader.load(
       CAR_URL,
@@ -451,7 +452,7 @@ export default function BustWaterScene({
         }
         const box = new THREE.Box3().setFromObject(carModel);
         const size = box.getSize(new THREE.Vector3());
-        const scale = 1.05 / Math.max(size.x, size.y, size.z);
+        const scale = (isMobile ? 0.85 : 1.05) / Math.max(size.x, size.y, size.z);
         carModel.scale.setScalar(scale);
         carModel.traverse((obj) => {
           if (['WheelA_F', 'WheelB_F', 'WheelA_R', 'WheelB_R'].includes(obj.name)) {
@@ -464,8 +465,8 @@ export default function BustWaterScene({
       (err) => console.error('Car model could not be loaded', err)
     );
 
-    registerFloat('solitaire', '#/solitaire', buildMeadowCard(), [1.55, -0.25, 2.15], -0.45);
-    registerFloat('chat', '#/chatakadabra', buildWin95VoxelBubble(), [2.6, -0.2, 1.15], -0.55);
+    registerFloat('solitaire', '#/solitaire', buildMeadowCard(), [1.55 * spread, -0.25, 2.15], -0.45);
+    registerFloat('chat', '#/chatakadabra', buildWin95VoxelBubble(), [2.6 * spread, -0.2, 1.15], -0.55);
 
     const segs = isMobile ? 36 : 72;
     const waterGeo = new THREE.PlaneGeometry(24, 24, segs, segs);
@@ -626,8 +627,9 @@ export default function BustWaterScene({
       const w = container.clientWidth;
       const h = container.clientHeight;
       camera.aspect = w / h;
-      if (w >= 1000) camera.setViewOffset(w, h, -w * 0.14, h * 0.02, w, h);
-      else camera.setViewOffset(w, h, 0, h * 0.14, w, h);
+      // Centered cleanly inside the dedicated 3D viewport on both desktop and phone
+      camera.clearViewOffset();
+      camera.position.set(0, isMobile ? 2.15 : 2.25, isMobile ? 6.8 : 6.1);
       camera.updateProjectionMatrix();
     };
     frameBust();

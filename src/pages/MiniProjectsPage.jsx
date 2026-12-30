@@ -218,8 +218,11 @@ export default function MiniProjectsPage({ onNavigate }) {
                   key={item.id}
                   style={{
                     backgroundColor: 'var(--walnut)',
-                    border: isOpen ? '2px solid var(--gold-bright)' : '1.5px solid var(--bronze)',
-                    borderTop: '3px solid var(--gold)',
+                    borderWidth: isOpen ? '3px 2px 2px 2px' : '3px 1.5px 1.5px 1.5px',
+                    borderStyle: 'solid',
+                    borderColor: isOpen
+                      ? 'var(--gold-bright)'
+                      : 'var(--gold) var(--bronze) var(--bronze) var(--bronze)',
                     padding: '0.9rem',
                     display: 'flex',
                     flexDirection: 'column',
