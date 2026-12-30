@@ -1,21 +1,21 @@
-name: Deploy Portfolio to GitHub Pages
+name: Publish main
 
+# main is the source. Every push builds the site and puts the result on gh-pages,
+# the branch GitHub Pages serves. Never edit gh-pages by hand.
 on:
   push:
     branches: ['main']
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: publish-main
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,16 +25,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Put the build on gh-pages
+        run: |
+          git fetch --depth 1 origin gh-pages
+          git worktree add --detach ../pages FETCH_HEAD
+          cd ../pages
+          git rm -rq .
+          cp -r "$GITHUB_WORKSPACE/dist/." .
+          touch .nojekyll
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Publish ${GITHUB_SHA::7}"
+          git push origin HEAD:gh-pages

@@ -1,4 +1,3 @@
-import { asset } from './lib.jsx';
 import { floors } from './routes.js';
 
 // Two walnut lift doors with a brass inlay and the floor dial above them.
@@ -29,8 +28,8 @@ export default function Doors({ open, floor }) {
   const n = floors.length - 1;
   return (
     <div className={`doors ${open ? 'open' : ''}`} aria-hidden="true">
-      <div className="door left" style={{ '--wood': `url(${asset('wood/walnut_door.webp')})` }}><div><Inlay /></div></div>
-      <div className="door right" style={{ '--wood': `url(${asset('wood/walnut_door.webp')})` }}><div><Inlay /></div></div>
+      <div className="door left"><div><Inlay /></div></div>
+      <div className="door right"><div><Inlay /></div></div>
       <svg className="dialplate" viewBox="-110 -104 220 124">
         <path d="M-104 12V0A104 104 0 0 1 104 0V12Z" fill="#120a06" stroke="#c99a4b" strokeWidth="2" />
         <path d="M-92 0A92 92 0 0 1 92 0" fill="none" stroke="#7a5526" />
