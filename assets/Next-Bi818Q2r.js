@@ -1,1 +1,0 @@
-import{D as e,E as i,T as n,c,t,u as a}from"./index-BajkUudr.js";var o=e(),s=()=>({t:n(),lang:o.useContext(a).lang}),r=i();function l({floor:e}){let{t:i,lang:n}=s(),a=t[e%(t.length-1)+1];return r.jsxs(`a`,{className:`next`,href:a.hash,children:[r.jsx(`span`,{children:i(`Next floor`,`Sljedeći kat`)}),r.jsxs(`b`,{children:[a.name[n],r.jsx(c,{})]})]})}export{l as t};
