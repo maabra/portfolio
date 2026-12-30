@@ -105,7 +105,7 @@ function BottleArt() {
     f.current.set(SHIFTS[0].id, 2);
     return () => f.current.dispose();
   }, []);
-  useFrame(ref, (dt) => ref.current.closest('.covered') || f.current?.frame(dt));
+  useFrame(ref, (dt) => !ref.current || ref.current.closest('.covered') || f.current?.frame(dt));
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
