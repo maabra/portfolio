@@ -11,38 +11,45 @@ export const onScroll = (f) => {
   };
 };
 
-// A slow short swipe would slide back. From a tenth of the screen on it goes to the next view.
+// The last movement of the finger decides: down goes to the next view, up to the one before,
+// no matter how far the swipe went or where it started.
 function thumb(el) {
-  let from = 0;
-  let y0 = 0;
+  let y = 0;
+  let dir = 0;
   const start = (e) => {
-    from = Math.round(el.scrollTop / el.clientHeight);
-    y0 = e.touches[0].clientY;
+    y = e.touches[0].clientY;
+    dir = 0;
   };
-  const end = (e) => {
+  const move = (e) => {
+    const d = y - e.touches[0].clientY;
+    if (Math.abs(d) < 3) return;
+    dir = Math.sign(d);
+    y = e.touches[0].clientY;
+  };
+  const end = () => {
     const h = el.clientHeight;
     const views = el.querySelectorAll('.snap').length - 1;
-    const moved = (y0 - e.changedTouches[0].clientY) / h;
-    const to = from + Math.sign(moved);
     const now = el.scrollTop / h;
-    if (Math.abs(moved) < 0.1 || to < 0 || to > views || from > views || now > views - 0.02) return;
-    if (Math.abs(now - from) < 0.04 || Math.sign(now - from) !== Math.sign(moved)) return; // the swipe was for something else
+    if (!dir || now > views - 0.01 || Math.abs(now - Math.round(now)) < 0.012) return;
+    const to = dir > 0 ? Math.ceil(now) : Math.floor(now);
     requestAnimationFrame(() => el.scrollTo({ top: to * h, behavior: 'smooth' }));
   };
   el.addEventListener('touchstart', start, { passive: true });
+  el.addEventListener('touchmove', move, { passive: true });
   el.addEventListener('touchend', end, { passive: true });
   return () => {};
 }
 
 // Magnetic views. Phones use the browser's own scroll snapping (see .snap in styles.css).
-// With a mouse or trackpad the page finishes the movement by itself: a small push into the
-// next full view, or back to the last one if the push was tiny.
+// With a mouse or trackpad the page finishes the movement by itself, always in the direction
+// of the last scroll.
 export function magnet(el) {
   if (reduced()) return () => {};
   if (!window.matchMedia('(pointer: fine)').matches) return thumb(el);
   let timer = 0;
   let raf = 0;
-  let rest = el.scrollTop;
+  let dir = 0;
+  let seen = el.scrollTop;
   let going = 0;
   let pushed = false; // only the visitor's own scrolling is finished, never a jump from the menu
   const stop = () => {
@@ -60,7 +67,7 @@ export function magnet(el) {
       if (k < 1) raf = requestAnimationFrame(tick);
       else {
         going = 0;
-        rest = to;
+        seen = to;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -75,20 +82,19 @@ export function magnet(el) {
     const last = stops.at(-1); // after this one the page scrolls freely
     if (last === undefined) return;
     if (y < last) {
-      if (stops.some((s) => Math.abs(s - y) < 2)) return void (rest = y);
+      if (stops.some((s) => Math.abs(s - y) < 2)) return;
       const below = stops.findLast((s) => s <= y) ?? stops[0];
       const above = stops.find((s) => s > y) ?? last;
-      const part = (y - below) / (above - below);
-      glide(y > rest ? (part > 0.06 ? above : below) : part < 0.94 ? below : above);
-      return;
+      return glide(dir < 0 ? below : above);
     }
-    rest = y;
-    // further down only a light pull, when something to play with is nearly in place
+    // further down only a light pull, when something is nearly in place and lies ahead
+    const ahead = (to) => Math.abs(to - y) > 2 && Math.abs(to - y) < h * 0.14 && Math.sign(to - y) === dir;
+    if (ahead(last)) return glide(last);
     for (const s of el.querySelectorAll('[data-magnet]')) {
       const b = s.getBoundingClientRect();
       if (b.height > h) continue;
       const to = Math.round(y + b.top - top - Math.max(64, (h - b.height) / 2));
-      if (Math.abs(to - y) > 2 && Math.abs(to - y) < h * 0.14) return glide(to);
+      if (ahead(to)) return glide(to);
     }
   };
   const later = () => {
@@ -102,10 +108,16 @@ export function magnet(el) {
     else {
       if (going) stop();
       pushed = true;
+      if (e.deltaY) dir = Math.sign(e.deltaY);
       later();
     }
   };
-  const scrolled = (e) => e.target === el && later();
+  const scrolled = (e) => {
+    if (e.target !== el) return;
+    if (!going && Math.abs(el.scrollTop - seen) > 1) dir = Math.sign(el.scrollTop - seen);
+    seen = el.scrollTop;
+    later();
+  };
   let held = false;
   const down = () => { held = true; stop(); clearTimeout(timer); };
   const up = () => { if (held) { held = false; pushed = true; later(); } };
