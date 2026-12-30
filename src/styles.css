@@ -93,11 +93,6 @@ img, canvas, video { display: block; }
 /* ---------- hero ---------- */
 .view { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: none; outline: none; }
 .snap { position: absolute; left: 0; top: 0; width: 1px; height: 100dvh; pointer-events: none; }
-@media (pointer: coarse) {
-  .home { scroll-snap-type: y mandatory; }
-  .home .snap { scroll-snap-align: start; scroll-snap-stop: always; }
-  .rest > .snap { height: 100%; }
-}
 /* Every full view stays put while the next one slides over it. */
 .hero, .scene { position: relative; height: 200dvh; margin-bottom: -100dvh; }
 .hero-pin { position: sticky; top: 0; height: 100dvh; overflow: hidden; background: #070403; }
