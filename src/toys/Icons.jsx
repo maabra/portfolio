@@ -30,7 +30,7 @@ const DRAW = {
 export default function Icons() {
   const t = useT();
   const [id, setId] = useState('record');
-  const [cut, setCut] = useState(52);
+  const [cut, setCut] = useState(15);
   const a = useRef(null);
   const b = useRef(null);
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function Icons() {
     <>
       <div className="toy-stage icons"><canvas ref={a} width={S} height={S} /><svg viewBox="0 0 44 16" className="arrow" aria-hidden="true"><path d="M0 8h41M34 1l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg><canvas ref={b} width={S} height={S} /></div>
       <div className="toy-dial"><Dial label={t('How bright a colour must be to stay', 'Koliko svijetla boja mora biti da ostane')} value={cut} min={4} max={96} onChange={setCut} /></div>
-      <Presets label={t('Icons', 'Ikone')} value={id} onPick={(i) => { setId(i); setCut({ record: 52, folder: 60, cat: 44, chart: 56 }[i]); }} items={[{ id: 'record', name: t('Record', 'Ploča') }, { id: 'folder', name: t('Folder', 'Mapa') }, { id: 'cat', name: t('Cat', 'Mačka') }, { id: 'chart', name: t('Chart', 'Graf') }]} />
+      <Presets label={t('Icons', 'Ikone')} value={id} onPick={(i) => { setId(i); setCut({ record: 15, folder: 20, cat: 44, chart: 56 }[i]); }} items={[{ id: 'record', name: t('Record', 'Ploča') }, { id: 'folder', name: t('Folder', 'Mapa') }, { id: 'cat', name: t('Cat', 'Mačka') }, { id: 'chart', name: t('Chart', 'Graf') }]} />
     </>
   );
 }

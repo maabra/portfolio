@@ -75,13 +75,19 @@ function Scene({ id, href, title, line, cta, className, children }) {
     f();
     return onScroll(f);
   }, []);
+  const words = useRef(null);
+  useEffect(() => {
+    const ro = new ResizeObserver(() => inner.current?.style.setProperty('--text', `${words.current.offsetHeight - 100}px`));
+    ro.observe(words.current);
+    return () => ro.disconnect();
+  }, []);
   const [seenRef, seen] = useSeen('-35% 0px');
   return (
     <section className={`scene ${className}`} ref={ref} id={id}>
       <i className="snap" />
       <div ref={inner} className="scene-pin" data-in={seen || undefined}>
         <div className="scene-art" ref={seenRef}>{children}</div>
-        <div className="scene-text">
+        <div className="scene-text" ref={words}>
           <h2>{title}</h2>
           <p>{line}</p>
           <a className="go" href={href}><span>{cta}</span><Arrow /></a>
@@ -147,6 +153,9 @@ function ChatArt() {
       </div>
       <div className="retro w3"><header><span>{t('Error', 'Greška')}</span><i>×</i></header>
         <div className="retro-err"><s>×</s><p>{t('backend-2 has left the chat.', 'backend-2 je napustio razgovor.')}</p></div>
+      </div>
+      <div className="retro w4"><header><span>{t('Copying', 'Kopiranje')}</span><i>×</i></header>
+        <div className="retro-copy"><p>{t('Database 1 to database 2', 'Baza 1 u bazu 2')}</p><div>{Array.from({ length: 14 }, (_, i) => <u key={i} style={{ '--i': i }} />)}</div></div>
       </div>
     </div>
   );

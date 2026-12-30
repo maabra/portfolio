@@ -48,7 +48,7 @@ function Hand() {
   }, [d]);
 
   const tall = Math.max(...form.slots.map((s) => s.y)) + 1;
-  const cw = Math.min(box[0] / 7.15, (box[1] - 12) / (tall + 1.28) / 1.4, 124);
+  const cw = Math.min(box[0] / 7.15, (box[1] - 12) / (tall + 1.28) / 1.4, window.innerWidth > window.innerHeight ? 124 : 160);
   const ch = cw * 1.4;
   const left = (box[0] - cw * 7) / 2;
   const by = d.by;
@@ -111,13 +111,14 @@ function Hand() {
     setAuto(true);
     setSay(t('This is the hand the cards were dealt from.', 'Od ove su ruke karte podijeljene.'));
   };
-  const pileY = tall * ch + ch * 0.24;
+  const drop = Math.max(0, (box[1] - (tall + 1.28) * ch) * 0.4); // the hand sits in the middle of the free space
+  const pileY = drop + tall * ch + ch * 0.24;
   const wasteX = left + cw * 3.6;
   const pos = (i) => {
     const s = form.slots[i];
     const k = g.gone.indexOf(i);
     if (k >= 0) return { x: wasteX, y: pileY, z: 200 + g.waste.indexOf(d.cards[i]), r: ((i * 37) % 9) - 4 };
-    return { x: left + s.x * cw, y: s.y * ch, z: 10 + s.row * 10, r: 0 };
+    return { x: left + s.x * cw, y: drop + s.y * ch, z: 10 + s.row * 10, r: 0 };
   };
   const names = { peaks: t('Three peaks', 'Tri vrha'), diamond: t('Diamond', 'Dijamant'), butterfly: t('Butterfly', 'Leptir'), garland: t('Garland', 'Girlanda'), fence: t('Fence', 'Ograda') };
   const speech = won ? t(`Cleared! Longest run: ${g.best}.`, `Sve čisto! Najduži niz: ${g.best}.`) : stuck ? t('Nothing left. Undo, or deal again.', 'Nema više poteza. Vrati ili podijeli ponovno.') : say || (g.run > 2 ? t(`${g.run} in a row!`, `${g.run} u nizu!`) : t('One higher or one lower. Tap a card.', 'Jedan više ili jedan manje. Dodirni kartu.'));
