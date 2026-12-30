@@ -93,7 +93,7 @@ function Desk() {
     await fly(s, 'd0', '#ffff66');
     if (!live.current.d0) {
       boom('d0');
-      if (!quiet) setLog(t('Database 1 is off. Nothing is saved, and it does not switch to number 2.', 'Baza 1 je ugašena. Ništa se ne sprema, a na bazu 2 se ne prebacuje.'));
+      if (!quiet) setLog(t('Database 1 is off. Nothing is saved. It does not switch to number 2.', 'Baza 1 je ugašena. Ništa se ne sprema, a na bazu 2 se ne prebacuje.'));
       return 'lost';
     }
     const m = { id, who: 'you', text: msg };
@@ -105,7 +105,7 @@ function Desk() {
     setMine([...db.current[0]].sort((a, b) => a.id - b.id));
     if (!quiet) {
       tone(880, 0.09, { type: 'square', vol: 0.03 });
-      setLog(live.current.d1 ? t('Saved twice, once in each database.', 'Spremljeno dvaput, u svaku bazu jednom.') : t('Saved in database 1. The copy failed, and it will not catch up later.', 'Spremljeno u bazu 1. Kopija nije uspjela i kasnije se neće nadoknaditi.'));
+      setLog(live.current.d1 ? t('Saved twice, once in each database.', 'Spremljeno dvaput, u svaku bazu jednom.') : t('Saved in database 1. The copy failed. It will not catch up later.', 'Spremljeno u bazu 1. Kopija nije uspjela i kasnije se neće nadoknaditi.'));
     }
     return over ? 'over' : 'ok';
   };
@@ -151,30 +151,30 @@ function Desk() {
       const now = Date.now();
       Promise.all(['one', 'two', 'three', 'four'].map((m, i) => send(m, now + i, true))).then((r) => {
         const ok = r.filter((x) => x !== 'lost').length;
-        setLog(ok < 4 ? t(`${ok} of 4 arrived. The others picked server 2, and nobody is told.`, `Stiglo je ${ok} od 4. Ostale su odabrale server 2, a nitko ne javlja.`) : t('All 4 arrived, by luck. Each one picks a server at random.', 'Sve 4 su stigle, srećom. Svaka nasumce bira server.'));
+        setLog(ok < 4 ? t(`${ok} of 4 arrived. The others picked server 2. Nobody is told.`, `Stiglo je ${ok} od 4. Ostale su odabrale server 2, a nitko ne javlja.`) : t('All 4 arrived, by luck. Each one picks a server at random.', 'Sve 4 su stigle, srećom. Svaka nasumce bira server.'));
       });
     } else send(t({ db2: 'is anyone there?', db1: 'hello?' }[id], { db2: 'ima li koga?', db1: 'halo?' }[id]));
   };
   const win = (cls, title, children) => (
-    <div className={`w95 ${cls}`}><header><span>{title}</span><i>_</i><i>×</i></header>{children}</div>
+    <div className={`retro ${cls}`}><header><span>{title}</span><i>_</i><i>×</i></header>{children}</div>
   );
-  const list = (msgs, me, ref) => <div className="w95-body msgs" ref={ref}>{msgs.map((m) => <p key={m.id}><b className={m.who}>{m.who === 'you' ? t('You', 'Ti') : t('Guest', 'Gost')}:</b> {m.text}</p>)}</div>;
+  const list = (msgs, me, ref) => <div className="retro-body msgs" ref={ref}>{msgs.map((m) => <p key={m.id}><b className={m.who}>{m.who === 'you' ? t('You', 'Ti') : t('Guest', 'Gost')}:</b> {m.text}</p>)}</div>;
   return (
     <section className="stage chat-stage">
-      <div className="w95-desk">
+      <div className="retro-desk">
         <h1>Chatakadabra</h1>
         {win('c-net', t('Network. Tap a machine to switch it off', 'Mreža. Dodirni stroj da ga ugasiš'), <>
-          <div className="w95-body"><Net on={on} rows={rows} flip={flip} layer={layer} labels={{ you: t('You', 'Ti'), guest: t('Guest', 'Gost'), db: t('Database', 'Baza'), rows: (n) => t(n === 1 ? "message" : "messages", n % 10 === 1 && n !== 11 ? "poruka" : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? "poruke" : "poruka") }} /></div>
-          <p className="w95-status" role="status">{log || t('Send a message and follow the envelope.', 'Pošalji poruku i prati omotnicu.')}</p></>)}
+          <div className="retro-body"><Net on={on} rows={rows} flip={flip} layer={layer} labels={{ you: t('You', 'Ti'), guest: t('Guest', 'Gost'), db: t('Database', 'Baza'), rows: (n) => t(n === 1 ? "message" : "messages", n % 10 === 1 && n !== 11 ? "poruka" : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? "poruke" : "poruka") }} /></div>
+          <p className="retro-status" role="status">{log || t('Send a message and follow the envelope.', 'Pošalji poruku i prati omotnicu.')}</p></>)}
         {win('c-you', t('Lobby: you', 'Lobby: ti'), <>
           {list(mine, 'you', boxes[0])}
           <form onSubmit={(e) => { e.preventDefault(); const m = text.trim(); if (m) { send(m.slice(0, 80)); setText(''); } }}>
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={80} placeholder={t('Say something', 'Napiši nešto')} aria-label={t('Message', 'Poruka')} />
-            <button className="b95">{t('Send', 'Pošalji')}</button>
+            <button className="bRetro">{t('Send', 'Pošalji')}</button>
           </form></>)}
         {win('c-guest', t('Lobby: guest', 'Lobby: gost'), <>
           {list(theirs, 'guest', boxes[1])}
-          <form onSubmit={(e) => { e.preventDefault(); reopen(); }}><button className="b95 wide">{t('Reopen the room', 'Otvori sobu ponovno')}</button></form></>)}
+          <form onSubmit={(e) => { e.preventDefault(); reopen(); }}><button className="bRetro wide">{t('Reopen the room', 'Otvori sobu ponovno')}</button></form></>)}
       </div>
       <div className="deck"><Presets label={t('What is broken', 'Što je pokvareno')} value={preset} onPick={pick} items={[
         { id: 'all', name: t('All on', 'Sve radi') }, { id: 'db2', name: t('Database 2 off', 'Baza 2 ugašena') }, { id: 'db1', name: t('Database 1 off', 'Baza 1 ugašena') }, { id: 'srv', name: t('One server off', 'Jedan server ugašen') }, { id: 'spam', name: t('Spam 10', 'Spam 10') },
@@ -193,7 +193,7 @@ export default function Chat() {
         <div className="cols">
           <p>{t('A chat I built for a university course on distributed systems: one page, three copies of the server and two databases. Above is a simulation in your browser. It fails in the same places as the original.', 'Chat koji sam napravio za kolegij o raspodijeljenim sustavima: jedna stranica, tri kopije servera i dvije baze. Gore je simulacija u tvom pregledniku. Puca na istim mjestima kao original.')}</p>
           <p>{t('The second database is a copy, not a rescue. If the first one stops, everything stops. That is the part I would build differently today.', 'Druga baza je kopija, a ne spas. Ako prva stane, stane sve. Taj bih dio danas napravio drukčije.')}</p>
-          <p>{t('It looks like Windows 95 on purpose. A comment in the CSS says “I’m afraid I spent too much time on the design”.', 'Namjerno izgleda kao Windows 95. U CSS-u piše komentar „Bojim se da sam previše vremena potrošio na design”.')}</p>
+          <p>{t('It looks like retro software on purpose. A comment in the CSS says “I’m afraid I spent too much time on the design”.', 'Namjerno izgleda kao retro softver. U CSS-u piše komentar „Bojim se da sam previše vremena potrošio na design”.')}</p>
           <p><a className="plain" href="https://github.com/maabra/Chatakadabra" target="_blank" rel="noreferrer">{t('Code on GitHub', 'Kod na GitHubu')}</a></p>
         </div>
       </section>

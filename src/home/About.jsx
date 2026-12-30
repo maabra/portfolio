@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { clamp, Reveal, useT } from '../lib.jsx';
+import { onScroll } from '../snap.js';
 
 const MAIL = 'matej.abramovic4@gmail.com';
 
@@ -12,8 +13,8 @@ export default function About() {
       const r = line.current.getBoundingClientRect();
       line.current.style.setProperty('--p', clamp((window.innerHeight * 0.72 - r.top) / r.height));
     };
-    window.addEventListener('scroll', f, { passive: true });
-    return () => window.removeEventListener('scroll', f);
+    f();
+    return onScroll(f);
   }, []);
   const copy = async () => {
     try {
@@ -29,7 +30,7 @@ export default function About() {
     ['2026', t('Second published paper', 'Drugi objavljeni rad'), 'Comparative Evaluation of Classical Vision Procedures for Relative Liquid Fill-Level Estimation in Bottles under Uncontrolled Imaging Conditions'],
     ['2023', t('First published paper', 'Prvi objavljeni rad'), 'Edge Detection Using Vector Quantization And Local Entropy Measures Applied To Spectrogram Component Extraction'],
     [t('since 2021', 'od 2021.'), t('Kennel owner', 'Vlasnik uzgajivačnice'), t('Matej’s Angels, Cavaliers and Pomeranians. Dogs, customers and paperwork.', 'Matej’s Angels, kavaliri i pomeranci. Psi, kupci i papirologija.')],
-    ['2019', t('IT assistant', 'IT asistent'), t('Vodovod Pula. Networked software, and helping people with it in person and by phone.', 'Vodovod Pula. Umreženi softver i pomoć korisnicima, uživo i telefonom.')],
+    ['2019', t('IT assistant', 'IT asistent'), t('Vodovod Pula. Networked software. I helped people with it in person or by phone.', 'Vodovod Pula. Umreženi softver i pomoć korisnicima, uživo i telefonom.')],
     [t('since 2018', 'od 2018.'), t('Apartment rental', 'Iznajmljivanje apartmana'), t('Vila Sanja in Premantura. Guests, schedules and whatever breaks.', 'Vila Sanja u Premanturi. Gosti, raspored i sve što se pokvari.')],
   ];
   return (

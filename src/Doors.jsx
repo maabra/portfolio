@@ -1,7 +1,7 @@
 import { asset } from './lib.jsx';
 import { floors } from './routes.js';
 
-// Two walnut lift doors with a brass inlay, and the floor dial above them.
+// Two walnut lift doors with a brass inlay and the floor dial above them.
 const Inlay = () => (
   <svg viewBox="0 0 300 900" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
     <g fill="none" stroke="url(#brass)" strokeWidth="3">

@@ -15,7 +15,7 @@
 .pips .no { background: #d8492b; border-color: #d8492b; }
 
 .guess-grid { display: grid; gap: 22px; }
-.photo { position: relative; overflow: hidden; width: 100%; max-height: 76svh; max-width: calc(76svh * 0.75); margin: 0 auto; touch-action: none; cursor: ns-resize; outline: 2px solid var(--brass); outline-offset: 5px; background: #000; user-select: none; }
+.photo { position: relative; overflow: hidden; width: 100%; max-height: 76dvh; max-width: calc(76dvh * 0.75); margin: 0 auto; touch-action: none; cursor: ns-resize; outline: 2px solid var(--brass); outline-offset: 5px; background: #000; user-select: none; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fade 0.5s; }
 @keyframes fade { from { opacity: 0; } }
 .frame { position: absolute; border: 1px solid rgba(255, 233, 180, 0.75); box-shadow: 0 0 0 2000px rgba(10, 5, 2, 0.28); }
@@ -41,4 +41,4 @@
 .rows s { position: absolute; width: 14px; height: 14px; top: -5px; margin-left: -7px; background: var(--gold); rotate: 45deg; transition: left 0.8s var(--ease); animation: slidein 0.9s var(--ease); }
 @keyframes slidein { from { left: 0; } }
 @media (min-width: 850px) { .guess-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 60px; } .photo { margin: 0; } }
-.dots-canvas { width: 100%; height: min(62svh, 520px); }
+.dots-canvas { width: 100%; height: min(62dvh, 520px); }

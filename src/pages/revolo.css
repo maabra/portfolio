@@ -37,7 +37,7 @@
 }
 .film { position: relative; margin-top: 14px; outline: 2px solid var(--brass); outline-offset: 6px; background: #000; }
 .film video { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
-.sight { width: 100%; height: min(120vw, 66svh); touch-action: none; cursor: grab; outline: 2px solid var(--brass); outline-offset: 5px; }
+.sight { width: 100%; height: min(120vw, 66dvh); touch-action: none; cursor: grab; outline: 2px solid var(--brass); outline-offset: 5px; }
 .sight-say { min-height: 2em; margin-bottom: 12px !important; font-weight: 600; font-size: 1.15rem; color: var(--gold) !important; }
 .sight-say.chase, .sight-say.caught { color: #ff7a52 !important; }
 .sight-say.away { color: #a9e08a !important; }

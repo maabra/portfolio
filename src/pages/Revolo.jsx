@@ -3,6 +3,7 @@ import { Arrow, asset, clamp, Dial, fitCanvas, Presets, Reveal, useFrame, useT }
 import { CARS, FILE, mountDrive } from '../revolo/drive.js';
 import { Clip } from '../home/Home.jsx';
 import Next from '../Next.jsx';
+import { view } from '../snap.js';
 import './revolo.css';
 
 const DIALS = [['mass', 700, 5000, 50, ' kg'], ['engineForce', 3000, 26000, 500, ' N'], ['frontGrip', 0.2, 2.4, 0.02, ''], ['rearGrip', 0.2, 2.4, 0.02, ''], ['springRate', 12000, 80000, 500, ''], ['damperRate', 500, 12000, 100, '']];
@@ -39,7 +40,7 @@ function Yard() {
     const keys = (e) => {
       const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'h' };
       const k = map[e.code];
-      if (!k || e.target.tagName === 'INPUT' || window.scrollY > window.innerHeight * 0.5) return;
+      if (!k || e.target.tagName === 'INPUT' || view().scrollTop > window.innerHeight * 0.5) return;
       e.preventDefault();
       held[k] = e.type === 'keydown';
       setTouched(true);
@@ -281,8 +282,8 @@ export default function Revolo() {
       <section className="block words">
         <Reveal as="h2">{t('Why a text file', 'Zašto tekstualna datoteka')}</Reveal>
         <div className="cols">
-          <p>{t('Every car in the game is a text file. I change a number, press F5, and the car that is already driving changes under me. The dials above do the same thing, with the same names.', 'Svaki auto u igri je tekstualna datoteka. Promijenim broj, pritisnem F5 i auto koji već vozi promijeni se poda mnom. Kotačići gore rade isto, s istim imenima.')}</p>
-          <p>{t('The car has no ready-made wheel physics. Four rays point down and each one is a spring. The preset “Wrong minus” shows what one sign can do: the damper adds energy instead of taking it, and the car leaves.', 'Auto nema gotovu fiziku kotača. Četiri zrake gledaju dolje i svaka je opruga. „Krivi minus” pokazuje što može jedan predznak: amortizer dodaje energiju umjesto da je oduzima i auto ode.')}</p>
+          <p>{t('Every car in the game is a text file. I change a number, press F5 and the car that is already driving changes under me. The dials above do the same thing, with the same names.', 'Svaki auto u igri je tekstualna datoteka. Promijenim broj, pritisnem F5 i auto koji već vozi promijeni se poda mnom. Kotačići gore rade isto, s istim imenima.')}</p>
+          <p>{t('The car has no ready-made wheel physics. Four rays point down and each one is a spring. The preset “Wrong minus” shows what one sign can do: the damper adds energy instead of taking it. The car leaves.', 'Auto nema gotovu fiziku kotača. Četiri zrake gledaju dolje i svaka je opruga. „Krivi minus” pokazuje što može jedan predznak: amortizer dodaje energiju umjesto da je oduzima i auto ode.')}</p>
         </div>
       </section>
       <Next floor={2} />

@@ -5,7 +5,7 @@ export default function Sites() {
   const t = useT();
   const sites = [
     { id: 'vila', name: 'Vila Sanja', url: 'https://www.vilasanja.com', src: 'https://github.com/maabra/vila-sanja-web',
-      text: t('The apartments I manage in Premantura. English, Croatian and German live in one file, and a Python script shrinks the photos so the page opens fast on a phone.', 'Apartmani koje vodim u Premanturi. Engleski, hrvatski i njemački žive u jednoj datoteci, a Python skripta smanjuje slike da se stranica na mobitelu otvori brzo.') },
+      text: t('The apartments I manage in Premantura. English, Croatian and German live in one file. A Python script shrinks the photos so the page opens fast on a phone.', 'Apartmani koje vodim u Premanturi. Engleski, hrvatski i njemački žive u jednoj datoteci, a Python skripta smanjuje slike da se stranica na mobitelu otvori brzo.') },
     { id: 'angels', name: 'Matej’s Angels', url: 'https://www.matejsangels.com', src: 'https://github.com/maabra/matejs-angels-web',
       text: t('My kennel. Each English page knows its Croatian twin. If I change one and forget the other, the build stops and tells me.', 'Moja uzgajivačnica. Svaka engleska stranica zna svoju hrvatsku blizanku. Ako jednu promijenim, a drugu zaboravim, izrada stane i javi mi.') },
     { id: 'metal', name: 'A.S. Metal', url: 'https://www.asmetal.hr', src: 'https://github.com/maabra/testasmetal',
@@ -18,6 +18,7 @@ export default function Sites() {
   const turn = (d) => setShot((v) => (v + d + 3) % 3);
   return (
     <section className="sites" id="sites">
+      <i className="snap" />
       <Reveal as="header" className="head">
         <h2>{t('Out in the world', 'Pušteno u svijet')}</h2>
         <p>{t('Three websites that real people use to book a room, meet a dog and ask for a new gate.', 'Tri stranice preko kojih pravi ljudi rezerviraju sobu, upoznaju psa i traže novu ogradu.')}</p>

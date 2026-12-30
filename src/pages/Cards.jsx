@@ -215,7 +215,7 @@ export default function Cards() {
       <Hand />
       <section className="block">
         <Reveal as="h2">{t('The full game', 'Cijela igra')}</Reveal>
-        <p>{t('10,000 levels in 100 chapters, a garden to restore, and Pip the bird. Made in Unity, free to play in the browser.', '10 000 razina u 100 poglavlja, vrt koji obnavljaš i ptica Pip. Napravljeno u Unityju, besplatno u pregledniku.')}</p>
+        <p>{t('10,000 levels in 100 chapters, a garden to restore, a bird called Pip. Made in Unity, free to play in the browser.', '10 000 razina u 100 poglavlja, vrt koji obnavljaš i ptica Pip. Napravljeno u Unityju, besplatno u pregledniku.')}</p>
         <Presets label={t('Pictures', 'Slike')} value={shot} onPick={setShot} items={[{ id: 'home', name: t('Start', 'Početak') }, { id: 'map', name: t('Map', 'Karta') }, { id: 'garden', name: t('Garden', 'Vrt') }]} />
         <div className="shots">{['home', 'map', 'garden'].map((s) => <img key={s} src={asset(`cards/shot-${s}.webp`)} className={s === shot ? 'on' : ''} alt={s === shot ? t('Screenshot of the game', 'Slika igre') : ''} loading="lazy" />)}</div>
         <div className="outs">
@@ -226,13 +226,13 @@ export default function Cards() {
       <section className="block">
         <Reveal as="h2">{t('Every hand can be won', 'Svaka se ruka može dobiti')}</Reveal>
         <div className="cols">
-          <p>{t('Shuffled cards are often impossible. So the game does it the other way round: it first walks through a winning hand, notes every card on the way, and only then puts them on the table.', 'Promiješane karte često se ne mogu riješiti. Zato igra radi obrnuto: prvo prođe kroz dobitnu ruku, zapiše svaku kartu usput i tek ih onda stavi na stol.')}</p>
-          <p>{t('Press “Solve it” above and you will see that hand. It works for every layout, and for every new hand.', 'Pritisni „Riješi” gore i vidjet ćeš tu ruku. Radi za svaki raspored i svaku novu ruku.')}</p>
+          <p>{t('Shuffled cards are often impossible. So the game does it the other way round: it first walks through a winning hand, notes every card on the way. Only then does it put them on the table.', 'Promiješane karte često se ne mogu riješiti. Zato igra radi obrnuto: prvo prođe kroz dobitnu ruku, zapiše svaku kartu usput i tek ih onda stavi na stol.')}</p>
+          <p>{t('Press “Solve it” above and you will see that hand. It works for every layout and every new hand.', 'Pritisni „Riješi” gore i vidjet ćeš tu ruku. Radi za svaki raspored i svaku novu ruku.')}</p>
         </div>
       </section>
       <section className="block">
         <Reveal as="h2">{t('Pull the plug', 'Iščupaj kabel')}</Reveal>
-        <p>{t('Phones die while a game is saving. The new save goes into a temporary file first, the old one is kept as a backup, and then they swap.', 'Mobiteli se gase dok igra sprema. Nova verzija prvo ide u privremenu datoteku, stara ostaje kao kopija, pa se zamijene.')}</p>
+        <p>{t('Phones die while a game is saving. The new save goes into a temporary file first, the old one is kept as a backup. Then they swap.', 'Mobiteli se gase dok igra sprema. Nova verzija prvo ide u privremenu datoteku, stara ostaje kao kopija, pa se zamijene.')}</p>
         <Save />
       </section>
       <Next floor={3} />

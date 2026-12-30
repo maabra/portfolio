@@ -3,6 +3,7 @@ import { Arrow, asset, clamp, Reveal, smooth, useFrame, useSeen, useT } from '..
 import { Factory, SHIFTS } from '../bottles/factory.js';
 import Sites from './Sites.jsx';
 import About from './About.jsx';
+import { onScroll, view } from '../snap.js';
 
 const Toys = lazy(() => import('../toys/Toys.jsx'));
 
@@ -21,16 +22,15 @@ function Hero({ ready, open }) {
       f();
     }).catch(ready);
     const f = () => {
-      const p = clamp(window.scrollY / (wrap.current.offsetHeight - window.innerHeight || 1));
+      const p = clamp(view().scrollTop / view().clientHeight);
       scene.current?.scroll(p);
-      text.current.style.opacity = 1 - smooth(0.12, 0.5, p);
-      text.current.style.transform = `translateY(${-p * 26}vh)`;
-      wrap.current.style.setProperty('--fade', smooth(0.7, 1, p));
+      text.current.style.opacity = 1 - smooth(0.04, 0.4, p);
+      wrap.current.style.setProperty('--fade', p * 0.6);
     };
-    window.addEventListener('scroll', f, { passive: true });
+    const off = onScroll(f);
     f();
     return () => {
-      window.removeEventListener('scroll', f);
+      off();
       gone = true;
       scene.current?.dispose();
     };
@@ -41,11 +41,13 @@ function Hero({ ready, open }) {
 
   return (
     <section className={`hero ${open ? 'on' : ''}`} ref={wrap} id="top">
+      <i className="snap" />
       <div className="hero-pin">
         <canvas ref={canvas} role="img" aria-label={t('My 3D printed bust, scanned from photos, standing in a dark pool. Drag to turn it, tap to change the material.', 'Moja 3D isprintana bista, skenirana s fotografija, u tamnom bazenu. Povuci za okretanje, dodirni za promjenu materijala.')} />
+        <div className="hero-shade" />
         <div className="hero-text" ref={text}>
           <h1><span><b>Matej</b></span> <span><b>Abramović</b></span></h1>
-          <p>{t('I write software in Premantura. Everything below can be touched.', 'Pišem softver u Premanturi. Sve ispod može se dirati.')}</p>
+          <p>{t('I write software, in Premantura. Everything below can be experienced.', 'Pišem softver, u Premanturi. Sve ispod može se doživjeti.')}</p>
           <small>{t('Tap my head, it is a scan of a 3D print', 'Dodirni mi glavu, to je sken 3D printa')}</small>
         </div>
       </div>
@@ -60,19 +62,24 @@ function Scene({ id, href, title, line, cta, className, children }) {
   useEffect(() => {
     const f = () => {
       const r = ref.current.getBoundingClientRect();
-      const p = clamp(-r.top / window.innerHeight);
-      const e = clamp(1 - r.top / window.innerHeight);
-      inner.current.style.setProperty('--out', p);
-      inner.current.style.setProperty('--in', e);
+      const h = view().clientHeight;
+      inner.current.style.setProperty('--in', clamp(1 - r.top / h));
+      inner.current.classList.toggle('waiting', r.top > h - 2);
+      // fully covered by the next scene: nothing in it has to move
+      const covered = r.top < 2 - h;
+      if (covered === inner.current.classList.contains('covered')) return;
+      inner.current.classList.toggle('covered', covered);
+      const film = inner.current.querySelector('video');
+      if (film) covered ? film.pause() : film.play().catch(() => {});
     };
-    window.addEventListener('scroll', f, { passive: true });
     f();
-    return () => window.removeEventListener('scroll', f);
+    return onScroll(f);
   }, []);
   const [seenRef, seen] = useSeen('-35% 0px');
   return (
     <section className={`scene ${className}`} ref={ref} id={id}>
-      <div className={`scene-pin ${seen ? 'in' : ''}`} ref={inner}>
+      <i className="snap" />
+      <div ref={inner} className="scene-pin" data-in={seen || undefined}>
         <div className="scene-art" ref={seenRef}>{children}</div>
         <div className="scene-text">
           <h2>{title}</h2>
@@ -92,7 +99,7 @@ function BottleArt() {
     f.current.set(SHIFTS[0].id, 2);
     return () => f.current.dispose();
   }, []);
-  useFrame(ref, (dt) => f.current?.frame(dt));
+  useFrame(ref, (dt) => ref.current.closest('.covered') || f.current?.frame(dt));
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
@@ -131,15 +138,15 @@ function ChatArt() {
   const t = useT();
   const lines = [['Matej', t('Is server 2 still alive?', 'Je li server 2 još živ?')], [t('Guest', 'Gost'), t('No. Message arrived anyway.', 'Nije. Poruka je svejedno stigla.')], ['Matej', t('Good. Now pull out database 1.', 'Dobro. Sad iščupaj bazu 1.')], [t('Guest', 'Gost'), '...']];
   return (
-    <div className="w95-desk">
-      <div className="w95 w1"><header><span>Chatakadabra</span><i>_</i><i>□</i><i>×</i></header>
-        <div className="w95-body">{lines.map(([u, m], i) => <p key={i} style={{ '--i': i }}><b>{u}:</b> {m}</p>)}</div>
+    <div className="retro-desk">
+      <div className="retro w1"><header><span>Chatakadabra</span><i>_</i><i>□</i><i>×</i></header>
+        <div className="retro-body">{lines.map(([u, m], i) => <p key={i} style={{ '--i': i }}><b>{u}:</b> {m}</p>)}</div>
       </div>
-      <div className="w95 w2"><header><span>docker compose up</span><i>×</i></header>
-        <div className="w95-net">{['3000', '8001', '8002', '8003', '8000', '8004'].map((p, i) => <span key={p} className={i === 2 ? 'dead' : ''} style={{ '--i': i }}><u />:{p}</span>)}</div>
+      <div className="retro w2"><header><span>docker compose up</span><i>×</i></header>
+        <div className="retro-net">{['3000', '8001', '8002', '8003', '8000', '8004'].map((p, i) => <span key={p} className={i === 2 ? 'dead' : ''} style={{ '--i': i }}><u />:{p}</span>)}</div>
       </div>
-      <div className="w95 w3"><header><span>{t('Error', 'Greška')}</span><i>×</i></header>
-        <div className="w95-err"><s>×</s><p>{t('backend-2 has left the chat.', 'backend-2 je napustio razgovor.')}</p></div>
+      <div className="retro w3"><header><span>{t('Error', 'Greška')}</span><i>×</i></header>
+        <div className="retro-err"><s>×</s><p>{t('backend-2 has left the chat.', 'backend-2 je napustio razgovor.')}</p></div>
       </div>
     </div>
   );
@@ -171,7 +178,7 @@ export default function Home({ ready, open }) {
           <CardArt />
         </Scene>
         <Scene className="s-chat" href="#/chat" title="Chatakadabra"
-          line={t('A chat on three servers and two databases that looks like Windows 95. Switch parts of it off and see who still gets the message.', 'Chat na tri servera i dvije baze koji izgleda kao Windows 95. Gasi mu dijelove i gledaj tko još dobiva poruku.')} cta={t('Break it', 'Pokvari ga')}>
+          line={t('A chat on three servers and two databases, dressed as retro software. Switch parts of it off and see who still gets the message.', 'Chat na tri servera i dvije baze u ruhu retro softvera. Gasi mu dijelove i gledaj tko još dobiva poruku.')} cta={t('Break it', 'Pokvari ga')}>
           <ChatArt />
         </Scene>
       </div>
@@ -179,7 +186,7 @@ export default function Home({ ready, open }) {
       <section className="toys" id="toys">
         <Reveal as="header" className="head">
           <h2>{t('Smaller things', 'Manji projekti')}</h2>
-          <p>{t('Pick one. It runs right here.', 'Odaberi jedan. Radi odmah ovdje.')}</p>
+          <p>{t('Pick one, it runs right here.', 'Odaberi jedan, radi odmah ovdje.')}</p>
         </Reveal>
         <Suspense fallback={<div className="toy-hold" />}><Toys /></Suspense>
       </section>

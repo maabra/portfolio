@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import { damp, lerp, reduced, smooth } from '../lib.jsx';
 import { disposeAll, loadModel, warmRoom, wood } from '../three/kit.js';
 
@@ -76,12 +75,12 @@ function bustMaterial(geometry, u) {
 const waterShader = {
   name: 'LacquerWater',
   uniforms: {
-    color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
+    tDiffuse: { value: null }, textureMatrix: { value: null },
     uTime: { value: 0 }, uRip: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector4(0, 0, -99, 0)) },
   },
   vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
     void main(){ vUv = textureMatrix * vec4(position,1.); vW = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float uTime; uniform vec4 uRip[${RIPPLES}];
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform vec4 uRip[${RIPPLES}];
     varying vec4 vUv; varying vec3 vW;
     void main(){
       vec2 g = vec2(cos(vW.x*2.1+uTime*.7)+.6*cos(vW.x*4.7-vW.z*2.+uTime*1.1), cos(vW.z*2.6-uTime*.6)+.6*cos(vW.z*5.3+vW.x*2.4-uTime))*.007;
@@ -196,11 +195,31 @@ export function mountHero(canvas, onReady) {
   let finish = 'brass';
   let front = 9;
 
-  const water = new Reflector(new THREE.PlaneGeometry(40, 40), { textureWidth: 512, textureHeight: 512, clipBias: 0.002, shader: waterShader, multisample: 0 });
+  // The mirror camera also sees what is under the surface. The reflection therefore carries on
+  // behind the waterline, so a wave can never pull it away from the bust.
+  const wu = THREE.UniformsUtils.clone(waterShader.uniforms);
+  const mirror = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType });
+  wu.tDiffuse.value = mirror.texture;
+  wu.textureMatrix.value = new THREE.Matrix4();
+  const under = new THREE.PerspectiveCamera();
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShaderMaterial({ uniforms: wu, vertexShader: waterShader.vertexShader, fragmentShader: waterShader.fragmentShader }));
+  const reflect = (target) => {
+    under.position.set(cam.position.x, 2 * WATER - cam.position.y, cam.position.z);
+    under.lookAt(target.x, 2 * WATER - target.y, target.z);
+    under.updateMatrixWorld();
+    under.projectionMatrix.copy(cam.projectionMatrix);
+    wu.textureMatrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(under.projectionMatrix).multiply(under.matrixWorldInverse).multiply(water.matrixWorld);
+    water.visible = false;
+    renderer.setRenderTarget(mirror);
+    renderer.render(scene, under);
+    renderer.setRenderTarget(null);
+    water.visible = true;
+  };
   water.rotation.x = -Math.PI / 2;
   water.position.y = WATER;
   scene.add(water);
-  const wu = water.material.uniforms;
+  water.updateMatrixWorld();
   let slot = 0;
   const ripple = (x, z, power = 1) => wu.uRip.value[slot++ % RIPPLES].set(x, z, wu.uTime.value, power);
 
@@ -231,7 +250,7 @@ export function mountHero(canvas, onReady) {
   const size = () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    if (!w || (w === W && Math.abs(h - HT) < 90 && W > 1)) return; // ignore the phone's address bar
+    if (!w || (w === W && h === HT)) return;
     W = w;
     HT = h;
     renderer.setPixelRatio(ratio);
@@ -247,7 +266,7 @@ export function mountHero(canvas, onReady) {
       room = hall(narrow);
       scene.add(room);
     }
-    water.getRenderTarget().setSize(Math.min(1024, w * 0.75), Math.min(1024, h * 0.75));
+    mirror.setSize(Math.min(1400, w * ratio * 0.6), Math.min(1400, h * ratio * 0.6));
   };
   size();
   window.addEventListener('resize', size);
@@ -311,6 +330,7 @@ export function mountHero(canvas, onReady) {
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
 
+  const aim = new THREE.Vector3();
   let burst = false;
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
@@ -333,7 +353,7 @@ export function mountHero(canvas, onReady) {
     // rising out of the pool, a small overshoot, then slow bobbing
     const k = calm ? 1 : Math.min(1, Math.max(0, t - 0.35) / 1.9);
     const rise = k >= 1 ? 1 : 1 - Math.pow(1 - k, 3) * Math.cos(k * 5.2);
-    bust.position.y = lerp(-3.1, 0, rise) + (calm ? 0 : Math.sin(time * 0.9) * 0.028) - smooth(0.62, 1, s2) * 1.2;
+    bust.position.y = lerp(-3.1, 0, rise) + (calm ? 0 : Math.sin(time * 0.9) * 0.028);
     if (!burst && t > 0.42 && !calm) {
       burst = true;
       splash(90, 0, 0, 1);
@@ -346,7 +366,7 @@ export function mountHero(canvas, onReady) {
       yaw += spin * 0.009;
       yaw = damp(yaw, Math.round((yaw + 0.2) / 6.2832) * 6.2832 - 0.2, 0.35, dt);
     }
-    bust.rotation.y = yaw + look.x * 0.28 + (calm ? 0 : Math.sin(time * 0.35) * 0.14 - (1 - rise) * 1.6) + s2 * 1.5;
+    bust.rotation.y = yaw + look.x * 0.28 + (calm ? 0 : Math.sin(time * 0.35) * 0.14 - (1 - rise) * 1.6) + s2 * 0.5;
     bust.rotation.x = -look.y * 0.05;
     if (u.uFront) {
       front += dt * 1.05;
@@ -358,7 +378,7 @@ export function mountHero(canvas, onReady) {
       const pulse = Math.max(0, Math.sin(time * 0.8 - m.userData.i * 0.75)) ** 6;
       m.material.emissiveIntensity = lit(m.userData.i) * (0.1 + pulse * 0.55);
     }
-    room.userData.back.rotation.z = Math.sin(time * 0.05) * 0.05 + s2 * 0.25;
+    room.userData.back.rotation.z = Math.sin(time * 0.05) * 0.05 + s2 * 0.12;
     room.userData.glow.material.opacity = lit(5) * (0.7 + Math.sin(time * 0.7) * 0.08);
     back.intensity = 90 * lit(5);
 
@@ -373,10 +393,13 @@ export function mountHero(canvas, onReady) {
     drops.instanceMatrix.needsUpdate = true;
 
     const zoom = calm ? 1 : 1 - smooth(0, 3.2, t);
-    const dist = (narrow ? 9.6 : 8.2) + zoom * 2.6 - s2 * (narrow ? 4 : 3.4);
-    cam.position.set(look.x * 0.5 + s2 * 0.9, (narrow ? 1.05 : 0.95) + look.y * 0.18 + s2 * 0.5, dist);
-    cam.lookAt(narrow ? 0 : lerp(-1.55, 0, s2), narrow ? lerp(-0.36, 0.45, s2) : lerp(0.2, 0.45, s2), 0);
+    const dist = (narrow ? 9.6 : 8.2) + zoom * 2.6 - s2 * 0.7;
+    cam.position.set(look.x * 0.5, (narrow ? 1.05 : 0.95) + look.y * 0.18, dist);
+    aim.set(narrow ? 0 : -1.55, narrow ? -0.36 : 0.2, 0);
+    cam.lookAt(aim);
     cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    reflect(aim);
     renderer.render(scene, cam);
   };
 
@@ -393,17 +416,26 @@ export function mountHero(canvas, onReady) {
     if (!alive) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
+    loaded = true;
+    run();
     onReady();
   }).catch(onReady);
 
-  const io = new IntersectionObserver(([e]) => {
-    if (e.isIntersecting === onScreen) return;
-    onScreen = e.isIntersecting;
+  let visible = true;
+  let loaded = false;
+  const run = () => {
+    const want = visible && scroll < 0.998;
+    if (want === onScreen || !loaded) return;
+    onScreen = want;
     cancelAnimationFrame(raf);
-    if (onScreen) {
+    if (want) {
       last = performance.now();
       raf = requestAnimationFrame(frame);
     }
+  };
+  const io = new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    run();
   });
   io.observe(canvas);
 
@@ -411,8 +443,10 @@ export function mountHero(canvas, onReady) {
     start() {
       if (started < 0) started = wu.uTime.value;
     },
+    // Under the next view it stops drawing completely.
     scroll(v) {
       scroll = v;
+      run();
     },
     dispose() {
       alive = false;
@@ -423,7 +457,7 @@ export function mountHero(canvas, onReady) {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       disposeAll(scene);
-      water.dispose();
+      mirror.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

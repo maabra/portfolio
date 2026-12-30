@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { floors, floorOf } from './routes.js';
 import { Lang, reduced } from './lib.jsx';
 import Doors from './Doors.jsx';
+import { magnet, onScroll, view } from './snap.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,7 +40,6 @@ export default function App() {
       await Promise.all([floors[next].load?.(), wait(reduced() ? 120 : 780)]);
       if (run !== busy.current) return;
       setFloor(next);
-      window.scrollTo({ top: 0, behavior: 'instant' });
       await wait(next === 0 ? 500 : 260);
       if (run === busy.current) setOpen(true);
     };
@@ -48,10 +48,12 @@ export default function App() {
   }, [floor]);
 
   useEffect(() => {
-    const f = () => setTop(window.scrollY < window.innerHeight * 0.7);
-    window.addEventListener('scroll', f, { passive: true });
+    const el = view();
+    const f = () => setTop(el.scrollTop < el.clientHeight * 0.7);
     f();
-    return () => window.removeEventListener('scroll', f);
+    el.focus({ preventScroll: true });
+    const off = [onScroll(f), magnet(el)];
+    return () => off.forEach((x) => x());
   }, [floor]);
 
   useEffect(() => {
@@ -109,7 +111,7 @@ export default function App() {
         </div>
       </nav>
 
-      <main key={floor}>
+      <main key={floor} className={`view ${floor ? '' : 'home'}`} tabIndex={-1}>
         <Suspense fallback={null}>
           <Page ready={ready} open={open} />
         </Suspense>

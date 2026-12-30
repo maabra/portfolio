@@ -14,11 +14,11 @@ export default function Toys() {
   const t = useT();
   const [n, setN] = useState(0);
   const toys = [
-    { name: 'DualSense Studio', el: Pad, text: t('Paint a game controller. Tap a part, pick a colour. The real one is a 3D model with 25 separate pieces.', 'Oboji kontroler. Dodirni dio i odaberi boju. Pravi je 3D model s 25 zasebnih dijelova.'), live: `${IO}dualsense-customizer/`, code: 'dualsense-customizer' },
+    { name: 'Controller Studio', el: Pad, text: t('Paint a game controller. Tap a part, pick a colour. The real one is a 3D model with 25 separate pieces.', 'Oboji kontroler. Dodirni dio i odaberi boju. Pravi je 3D model s 25 zasebnih dijelova.'), live: `${IO}dualsense-customizer/`, code: 'dualsense-customizer' },
     { name: t('Melodies', 'Melodije'), el: Melody, text: t('Melodies that breed, in Haskell. A university project with Loris Lukić and Daniel Vorić. With our first rule everything slid towards one note, so we added points for variety.', 'Melodije koje se razmnožavaju, u Haskellu. Projekt za faks s Lorisom Lukićem i Danielom Vorićem. Po prvom je pravilu sve klizilo prema jednoj noti pa smo dodali bodove za raznolikost.'), code: 'algorithmic_music_composition' },
     { name: 'White Icon Maker', el: Icons, text: t('Since 2015 I drew white desktop icons by hand. Then I got tired and wrote a program for it.', 'Od 2015. sam bijele ikone za desktop crtao ručno. Onda mi je dosadilo pa sam napisao program.'), code: 'white_icon_maker' },
     { name: 'Paperplane', el: Posters, text: t('A poster maker for people who don’t design. 12 layouts, 18 kinds of poster, no account.', 'Izrada plakata za ljude koji nisu dizajneri. 12 rasporeda, 18 vrsta plakata, bez računa.'), live: `${IO}paperplane/`, code: 'paperplane' },
-    { name: 'AbraQuizDabra', el: Quiz, text: t('6,800 programming questions in 34 topics, inside Windows XP. These are from the real set.', '6800 pitanja iz programiranja u 34 teme, u ruhu Windowsa XP. Ova su iz pravog skupa.'), live: `${IO}abraquizdabra/`, code: 'abraquizdabra' },
+    { name: 'AbraQuizDabra', el: Quiz, text: t('6,800 programming questions in 34 topics, inside retro software. These are from the real set.', '6800 pitanja iz programiranja u 34 teme, u ruhu retro softvera. Ova su iz pravog skupa.'), live: `${IO}abraquizdabra/`, code: 'abraquizdabra' },
     { name: 'Strabrata', el: Log, text: t('A small database in plain Python, written to understand what “saved” really means.', 'Mala baza podataka u čistom Pythonu, napisana da shvatim što zapravo znači „spremljeno”.'), code: 'strabrata' },
   ];
   const T = toys[n];
@@ -38,7 +38,7 @@ export default function Toys() {
   ];
   return (
     <>
-      <div className="cabinet">
+      <div className="cabinet" data-magnet>
         <div className="tabs" role="tablist" ref={row}>{toys.map((x, i) => <button key={x.code} type="button" role="tab" aria-selected={i === n} onClick={() => tab(i)}>{x.name}</button>)}</div>
         <div className="toy" key={T.code} role="tabpanel">
           <div className="toy-play"><T.el /></div>

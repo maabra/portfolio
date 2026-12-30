@@ -18,14 +18,14 @@ export default function Quiz() {
   };
   return (
     <>
-      <div className="toy-stage xp">
-        <div className="xp-win">
+      <div className="toy-stage quiz">
+        <div className="quiz-win">
           <header>AbraQuizDabra<i>×</i></header>
-          <div className="xp-in">
-            <p className="xp-top"><b>{NAMES[topic]}</b><span>{score[0]} / {score[1]}</span></p>
-            <p className="xp-q">{q.q}</p>
-            <div className="xp-o">{q.o.map((o) => <button key={o} type="button" onClick={() => answer(o)} className={pick ? (o === q.a ? 'yes' : o === pick ? 'nope' : 'rest') : ''}>{o}</button>)}</div>
-            <div className="xp-foot">{pick && <><p>{q.e}</p><button type="button" onClick={() => { setPick(null); setN((n + 1) % QUIZ[topic].length); }}>{t('Next', 'Dalje')}</button></>}</div>
+          <div className="quiz-in">
+            <p className="quiz-top"><b>{NAMES[topic]}</b><span>{score[0]} / {score[1]}</span></p>
+            <p className="quiz-q">{q.q}</p>
+            <div className="quiz-o">{q.o.map((o) => <button key={o} type="button" onClick={() => answer(o)} className={pick ? (o === q.a ? 'yes' : o === pick ? 'nope' : 'rest') : ''}>{o}</button>)}</div>
+            <div className="quiz-foot">{pick && <><p>{q.e}</p><button type="button" onClick={() => { setPick(null); setN((n + 1) % QUIZ[topic].length); }}>{t('Next', 'Dalje')}</button></>}</div>
           </div>
         </div>
       </div>
