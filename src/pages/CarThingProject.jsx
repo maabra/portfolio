@@ -32,9 +32,6 @@ function parseHandling(text) {
   return out;
 }
 
-/**
- * Pure port of RivalTacticSelector.Select from ArchRivalSystem.cs
- */
 function selectRivalTactic({ distance, shortcutsUsed, overtakeSide, recovering, branchNearby, powerUpReady, aggression }) {
   if (recovering) {
     return {
@@ -93,24 +90,26 @@ const COPY = {
   en: {
     back: 'Back to the pool',
     title: 'Honkatsu Revolo',
-    lead: 'A driving game I am making in Unity and C# (private repository). The window below is a copy of the editor, and the four systems in the Hierarchy calculate from the real formulas in the project.',
+    lead: 'A driving game I am making in Unity and C# (private repository). Pick a premade preset below or inspect the four systems directly inside the editor workbench.',
+    presetsTitle: 'Quick demos:',
     clipsLabel: 'Gameplay clip:',
     dropCar: 'Drop car from 0.6 m',
     damperBug: 'Put minus sign bug back on damper',
     applyF5: 'Apply handling.txt (F5)',
     swapGrip: 'Swap frontGrip and rearGrip',
-    dragHint: 'Drag the yellow player car behind a grey building to break police sight lines (5 s LosingSight, 8 s Cooldown).',
+    dragHint: 'Drag the gold player car behind a building to break police sight lines (5 s LosingSight, 8 s Cooldown).',
   },
   hr: {
     back: 'Natrag na bazen',
     title: 'Honkatsu Revolo',
-    lead: 'Igra vožnje koju radim u Unityju i C#-u (privatni repozitorij). Prozor ispod je kopija editora, a četiri sustava u hijerarhiji računaju po stvarnim formulama iz projekta.',
+    lead: 'Igra vožnje koju radim u Unityju i C#-u (privatni repozitorij). Odaberi jedan od gotovih primjera ispod ili pregledaj četiri sustava izravno u editoru.',
+    presetsTitle: 'Brzi primjeri:',
     clipsLabel: 'Snimka igre:',
     dropCar: 'Pusti auto s 0,6 m',
     damperBug: 'Vrati grešku s minusom na amortizer',
     applyF5: 'Primijeni handling.txt (F5)',
     swapGrip: 'Zamijeni frontGrip i rearGrip',
-    dragHint: 'Povuci žuti auto iza sive zgrade da prekineš policijsku liniju pogleda (5 s LosingSight, 8 s Cooldown).',
+    dragHint: 'Povuci zlatni auto iza zgrade da prekineš policijsku liniju pogleda (5 s LosingSight, 8 s Cooldown).',
   },
 };
 
@@ -120,29 +119,24 @@ export default function CarThingProject({ onNavigate }) {
   const base = import.meta.env.BASE_URL;
 
   const [selected, setSelected] = useState('suspension');
-  const [viewMode, setViewMode] = useState('scene'); // 'scene' | 'game'
-  const [mobilePane, setMobilePane] = useState('scene'); // 'hierarchy' | 'scene' | 'inspector'
+  const [viewMode, setViewMode] = useState('scene');
   const [clip, setClip] = useState('chase');
   const [playing, setPlaying] = useState(true);
 
-  // 1. Suspension state (SuspensionModel.cs)
   const [springRate, setSpringRate] = useState(34300);
   const [damperRate, setDamperRate] = useState(4500);
   const [damperBug, setDamperBug] = useState(false);
   const suspRef = useRef({ y: 0.45, vy: 0, force: 0 });
 
-  // 2. Handling text state
   const [handlingText, setHandlingText] = useState(DEFAULT_HANDLING);
   const [appliedHandling, setAppliedHandling] = useState(() => parseHandling(DEFAULT_HANDLING));
 
-  // 3. Pursuit state (PursuitDirector.cs)
   const [playerPos, setPlayerPos] = useState({ x: 90, y: 170 });
   const [heat, setHeat] = useState(2);
   const [chaseSeconds, setChaseSeconds] = useState(45);
   const [lostSeconds, setLostSeconds] = useState(0);
   const [draggingCar, setDraggingCar] = useState(false);
 
-  // 4. ArchRival state (ArchRivalSystem.cs)
   const [rivalCfg, setRivalCfg] = useState({
     distance: 14,
     shortcutsUsed: 1,
@@ -155,13 +149,11 @@ export default function CarThingProject({ onNavigate }) {
 
   const [logs, setLogs] = useState([
     '[Info] Honkatsu Revolo · Picnic Panorama loaded from handling.txt',
-    '[Info] Select any system in Hierarchy or press Play for Game view.',
+    '[Info] Pick a Quick Demo above or select any system in Hierarchy.',
   ]);
   const canvasRef = useRef(null);
-  const videoRef = useRef(null);
 
   const pushLog = (line) => setLogs((prev) => [line, ...prev].slice(0, 7));
-
   const rivalResult = selectRivalTactic(rivalCfg);
 
   useEffect(() => {
@@ -170,7 +162,6 @@ export default function CarThingProject({ onNavigate }) {
     }
   }, [selected, rivalResult.tactic, rivalResult.reason]);
 
-  // Pursuit state timer (5s LosingSight, 8s Cooldown)
   const copPos = { x: 470, y: 70 };
   const canSee = hasLineOfSight(copPos.x, copPos.y, playerPos.x, playerPos.y);
 
@@ -195,7 +186,6 @@ export default function CarThingProject({ onNavigate }) {
   );
   const cashReward = Math.max(150, Math.floor(xpReward / 2));
 
-  // Scene Canvas loop for Suspension & Handling
   useEffect(() => {
     if (viewMode !== 'scene' || (selected !== 'suspension' && selected !== 'handling')) return;
     const canvas = canvasRef.current;
@@ -231,7 +221,7 @@ export default function CarThingProject({ onNavigate }) {
         const st = suspRef.current;
         const rest = 0.5;
         const travel = 0.4;
-        const mass = 350; // per corner (1400 / 4)
+        const mass = 350;
         if (playing) {
           const compression = Math.max(0, rest - st.y);
           const compVel = -st.vy;
@@ -265,9 +255,8 @@ export default function CarThingProject({ onNavigate }) {
         ctx.stroke();
 
         const carY = groundY - st.y * 130;
-        // 4 raycast springs
         [-70, -25, 25, 70].forEach((ox) => {
-          ctx.strokeStyle = damperBug ? '#ef4444' : '#86cfae';
+          ctx.strokeStyle = damperBug ? '#ef4444' : '#d4a853';
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.moveTo(w / 2 + ox, carY);
@@ -275,7 +264,6 @@ export default function CarThingProject({ onNavigate }) {
           ctx.stroke();
         });
 
-        // Champagne car body
         ctx.fillStyle = '#e2d7be';
         ctx.fillRect(w / 2 - 90, carY - 34, 180, 34);
         ctx.fillStyle = '#1e293b';
@@ -289,21 +277,18 @@ export default function CarThingProject({ onNavigate }) {
           24
         );
       } else if (selected === 'handling') {
-        // Top-down bend showing understeer vs oversteer based on frontGrip vs rearGrip
         const fg = Number(appliedHandling.frontGrip) || 1.74;
         const rg = Number(appliedHandling.rearGrip) || 1.62;
-        const balance = fg - rg; // positive = oversteer, negative = understeer
+        const balance = fg - rg;
         const tSec = (now * 0.0007) % 1;
 
-        // Road arc
         ctx.strokeStyle = '#4b5563';
         ctx.lineWidth = 64;
         ctx.beginPath();
         ctx.arc(w * 0.5, h + 50, 210, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
-        // Tyre marks
-        ctx.strokeStyle = balance > 0.05 ? '#f2c53d' : '#86cfae';
+        ctx.strokeStyle = balance > 0.05 ? '#f0cf85' : '#86cfae';
         ctx.lineWidth = 3;
         ctx.beginPath();
         for (let i = 0; i <= 36; i++) {
@@ -336,7 +321,7 @@ export default function CarThingProject({ onNavigate }) {
             : balance < -0.04
             ? `Understeer (frontGrip ${fg} < rearGrip ${rg}): pushes wide`
             : `Neutral balance (frontGrip ${fg}, rearGrip ${rg})`;
-        ctx.fillStyle = '#f2c53d';
+        ctx.fillStyle = '#f0cf85';
         ctx.font = '12px Courier Prime, monospace';
         ctx.fillText(label, 14, 24);
       }
@@ -354,29 +339,79 @@ export default function CarThingProject({ onNavigate }) {
     setPlayerPos({ x, y });
   };
 
+  // Premade one-click garage presets
+  const applyPreset = (kind) => {
+    setViewMode('scene');
+    setPlaying(true);
+    if (kind === 'bug') {
+      setSelected('suspension');
+      setSpringRate(34300);
+      setDamperRate(4500);
+      setDamperBug(true);
+      suspRef.current = { y: 0.9, vy: 0, force: 0 };
+      pushLog('[Preset] Inverted damper bug active: watch the car launch on every bounce');
+    } else if (kind === 'drift') {
+      setSelected('handling');
+      const driftTxt = DEFAULT_HANDLING.replace('frontGrip = 1.74', 'frontGrip = 2.05').replace('rearGrip = 1.62', 'rearGrip = 1.32');
+      setHandlingText(driftTxt);
+      setAppliedHandling(parseHandling(driftTxt));
+      pushLog('[Preset] Drift setup loaded (frontGrip 2.05, rearGrip 1.32)');
+    } else if (kind === 'escape') {
+      setSelected('pursuit');
+      setHeat(5);
+      setChaseSeconds(95);
+      setPlayerPos({ x: 185, y: 180 });
+      setLostSeconds(0);
+      pushLog('[Preset] Heat 5 police escape behind building');
+    } else if (kind === 'rival') {
+      setSelected('rivals');
+      setRivalCfg({ distance: 9, shortcutsUsed: 3, overtakeSide: 'right', recovering: false, branchNearby: false, powerUpReady: true, aggression: 0.85 });
+    } else if (kind === 'video') {
+      setClip('chase');
+      setViewMode('game');
+      pushLog('[Preset] Opened Game View (chase.mp4)');
+    }
+  };
+
   return (
-    <div style={{ backgroundColor: 'var(--butter)', color: 'var(--ink)', minHeight: '100vh' }}>
-      {/* Garage header */}
-      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '1.5rem 1.25rem 1.25rem' }}>
-        <div style={{ marginBottom: '0.85rem' }}>
-          <button
-            type="button"
-            onClick={() => onNavigate('#/')}
-            style={{ background: 'var(--ink)', color: 'var(--tile)', border: '2px solid var(--ink)', padding: '0.35rem 0.8rem', fontWeight: 700 }}
-          >
-            {t.back}
-          </button>
+    <div className="room-page">
+      <div className="room-hero">
+        <div className="room-hero-inner">
+          <div style={{ marginBottom: '0.85rem' }}>
+            <button type="button" className="deco-btn primary" onClick={() => onNavigate('#/')}>
+              {t.back}
+            </button>
+          </div>
+          <h1 style={{ fontSize: 'clamp(2rem, 4.5vw, 3.2rem)', color: 'var(--gold-bright)' }}>{t.title}</h1>
+          <p style={{ color: 'var(--parchment)', marginTop: '0.45rem', marginBottom: 0 }}>{t.lead}</p>
         </div>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4.5vw, 3.4rem)', color: 'var(--ink)' }}>
-          {t.title}
-        </h1>
-        <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>{t.lead}</p>
       </div>
 
-      {/* UNITY EDITOR COPY ON THE GARAGE WORKBENCH */}
-      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 1.25rem 3rem' }}>
+      <div className="tile-band" aria-hidden="true" />
+
+      <div className="room-body">
+        {/* ONE-CLICK PREMADE GARAGE PRESETS */}
+        <div className="preset-bar">
+          <span className="preset-label">{t.presetsTitle}</span>
+          <button type="button" className="deco-btn primary" onClick={() => applyPreset('video')}>
+            {lang === 'en' ? 'Watch gameplay clip' : 'Pogledaj snimku igre'}
+          </button>
+          <button type="button" className="deco-btn danger" onClick={() => applyPreset('bug')}>
+            {lang === 'en' ? 'Trigger damper launch bug' : 'Pokreni grešku amortizera'}
+          </button>
+          <button type="button" className="deco-btn" onClick={() => applyPreset('drift')}>
+            {lang === 'en' ? 'Load drift handling.txt' : 'Učitaj drift postavke'}
+          </button>
+          <button type="button" className="deco-btn" onClick={() => applyPreset('escape')}>
+            {lang === 'en' ? 'Heat 5 police escape' : 'Bijeg policiji (Heat 5)'}
+          </button>
+          <button type="button" className="deco-btn" onClick={() => applyPreset('rival')}>
+            {lang === 'en' ? 'Aggressive rival test' : 'Test agresivnog rivala'}
+          </button>
+        </div>
+
+        {/* UNITY EDITOR REPLICA */}
         <div className="unity-window">
-          {/* Toolbar */}
           <div className="unity-topbar">
             <div className="code-val" style={{ fontSize: '0.8rem' }}>
               Editor · Honkatsu Revolo · CoastalDistrict.unity
@@ -388,30 +423,13 @@ export default function CarThingProject({ onNavigate }) {
                 onClick={() => {
                   setViewMode((m) => (m === 'game' ? 'scene' : 'game'));
                   setPlaying(true);
-                  pushLog(viewMode === 'game' ? '[Editor] Returned to Scene view' : '[Editor] Play Mode: playing gameplay capture');
                 }}
               >
                 {viewMode === 'game' ? 'Stop Play' : 'Play (Game View)'}
               </button>
-              <button
-                type="button"
-                className="unity-btn"
-                onClick={() => setPlaying((p) => !p)}
-              >
+              <button type="button" className="unity-btn" onClick={() => setPlaying((p) => !p)}>
                 {playing ? 'Pause' : 'Resume'}
               </button>
-            </div>
-            <div style={{ display: 'flex', gap: '0.3rem' }}>
-              {['hierarchy', 'scene', 'inspector'].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={`unity-btn ${mobilePane === tab ? 'active' : ''}`}
-                  onClick={() => setMobilePane(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
             </div>
           </div>
 
@@ -422,9 +440,9 @@ export default function CarThingProject({ onNavigate }) {
                 Hierarchy
               </div>
               {[
-                { id: 'suspension', name: '1. PicnicPanorama (SuspensionModel)' },
+                { id: 'suspension', name: '1. PicnicPanorama (Suspension)' },
                 { id: 'handling', name: '2. handling.txt (TireModel)' },
-                { id: 'pursuit', name: '3. PursuitDirector (Line of Sight)' },
+                { id: 'pursuit', name: '3. PursuitDirector (Sight)' },
                 { id: 'rivals', name: '4. ArchRivalSystem (Tactics)' },
               ].map((item) => (
                 <button
@@ -490,7 +508,6 @@ export default function CarThingProject({ onNavigate }) {
               {viewMode === 'game' ? (
                 <div>
                   <video
-                    ref={videoRef}
                     key={clip}
                     src={`${base}game/${clip}.mp4`}
                     poster={`${base}game/${clip}_poster.jpg`}
@@ -504,24 +521,14 @@ export default function CarThingProject({ onNavigate }) {
                   <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.8rem' }}>{t.clipsLabel}</span>
                     {['chase', 'garage', 'ice'].map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        className={`unity-btn ${clip === c ? 'active' : ''}`}
-                        onClick={() => setClip(c)}
-                      >
+                      <button key={c} type="button" className={`unity-btn ${clip === c ? 'active' : ''}`} onClick={() => setClip(c)}>
                         {c}
                       </button>
                     ))}
                   </div>
                 </div>
               ) : selected === 'suspension' || selected === 'handling' ? (
-                <canvas
-                  ref={canvasRef}
-                  width={560}
-                  height={280}
-                  style={{ width: '100%', height: 'auto', display: 'block' }}
-                />
+                <canvas ref={canvasRef} width={560} height={280} style={{ width: '100%', height: 'auto', display: 'block' }} />
               ) : selected === 'pursuit' ? (
                 <div>
                   <p style={{ fontSize: '0.8rem', margin: '0 0 0.5rem', color: '#d4d4d4' }}>{t.dragHint}</p>
@@ -548,13 +555,9 @@ export default function CarThingProject({ onNavigate }) {
                     <text x={copPos.x - 18} y={copPos.y - 16} fill="#fca5a5" fontSize="11" fontFamily="Courier Prime, monospace">
                       Police
                     </text>
-                    <g
-                      transform={`translate(${playerPos.x}, ${playerPos.y})`}
-                      style={{ cursor: 'grab' }}
-                      onPointerDown={() => setDraggingCar(true)}
-                    >
-                      <circle r="13" fill="#f2c53d" stroke="#10201f" strokeWidth="2" />
-                      <text x="-14" y="-18" fill="#f2c53d" fontSize="11" fontFamily="Courier Prime, monospace">
+                    <g transform={`translate(${playerPos.x}, ${playerPos.y})`} style={{ cursor: 'grab' }} onPointerDown={() => setDraggingCar(true)}>
+                      <circle r="13" fill="#d4a853" stroke="#0e0b09" strokeWidth="2" />
+                      <text x="-14" y="-18" fill="#f0cf85" fontSize="11" fontFamily="Courier Prime, monospace">
                         You
                       </text>
                     </g>
@@ -565,7 +568,7 @@ export default function CarThingProject({ onNavigate }) {
                 </div>
               ) : (
                 <div style={{ padding: '0.75rem', fontSize: '0.86rem' }}>
-                  <div className="code-val" style={{ color: '#f2c53d', marginBottom: '0.5rem' }}>
+                  <div className="code-val" style={{ color: '#f0cf85', marginBottom: '0.5rem' }}>
                     Selected Tactic: {rivalResult.tactic}
                   </div>
                   <div className="code-val" style={{ color: '#86cfae', marginBottom: '0.9rem' }}>
@@ -614,11 +617,6 @@ export default function CarThingProject({ onNavigate }) {
                       onChange={(e) => {
                         setDamperBug(e.target.checked);
                         suspRef.current = { y: 0.8, vy: 0, force: 0 };
-                        pushLog(
-                          e.target.checked
-                            ? '[Suspension] Inverted damper sign (-c*v): car gains energy on every bounce'
-                            : '[Suspension] Fixed damper sign (+c*v): energy dissipates cleanly'
-                        );
                       }}
                     />
                     <span>{t.damperBug}</span>
@@ -633,7 +631,7 @@ export default function CarThingProject({ onNavigate }) {
                     onChange={(e) => setHandlingText(e.target.value)}
                     rows={10}
                     className="code-val"
-                    style={{ width: '100%', background: '#1e1e1e', color: '#86cfae', border: '1px solid #111', padding: '0.4rem', fontSize: '0.74rem' }}
+                    style={{ width: '100%', background: '#1e1e1e', color: '#f0cf85', border: '1px solid #111', padding: '0.4rem', fontSize: '0.74rem' }}
                   />
                   <button
                     type="button"
@@ -673,7 +671,7 @@ export default function CarThingProject({ onNavigate }) {
                     chaseSeconds: <span className="code-val">{chaseSeconds}s</span>
                     <input type="range" min="0" max="150" value={chaseSeconds} onChange={(e) => setChaseSeconds(Number(e.target.value))} style={{ width: '100%' }} />
                   </label>
-                  <div className="code-val" style={{ fontSize: '0.75rem', color: '#86cfae' }}>
+                  <div className="code-val" style={{ fontSize: '0.75rem', color: '#f0cf85' }}>
                     xpReward = {xpReward}
                     <br />
                     cashReward = {cashReward}
@@ -708,24 +706,23 @@ export default function CarThingProject({ onNavigate }) {
             </div>
           </div>
 
-          {/* CONSOLE */}
           <div className="unity-console">
             <div style={{ color: '#9ca3af', marginBottom: '0.25rem' }}>Console</div>
             {logs.map((l, i) => (
-              <div key={i} style={{ color: i === 0 ? '#f2c53d' : '#d4d4d4', marginBottom: '0.15rem' }}>
+              <div key={i} style={{ color: i === 0 ? '#f0cf85' : '#d4d4d4', marginBottom: '0.15rem' }}>
                 {l}
               </div>
             ))}
           </div>
         </div>
 
-        {/* REAL C# EXCERPTS (<= 25 lines each, private repo) */}
-        <div style={{ marginTop: '1.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
-          <div style={{ background: 'var(--ink)', color: 'var(--tile)', padding: '1.15rem', border: '2px solid var(--ink)' }}>
-            <div className="code-val" style={{ color: 'var(--butter)', fontSize: '0.85rem', marginBottom: '0.45rem' }}>
+        {/* REAL C# EXCERPTS */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+          <div className="wood-panel">
+            <div className="code-val" style={{ color: 'var(--gold-bright)', fontSize: '0.85rem', marginBottom: '0.45rem' }}>
               Vehicle/SuspensionModel.cs
             </div>
-            <pre className="code-val" style={{ margin: 0, fontSize: '0.78rem', overflowX: 'auto', color: 'var(--tile)' }}>
+            <pre className="code-val" style={{ margin: 0, fontSize: '0.78rem', overflowX: 'auto', color: 'var(--ivory)' }}>
 {`float spring = s.springRate * Mathf.Max(0f, compression);
 float damper = s.damperRate * compressionVelocity; // sign matters
 float bumpStart = s.suspensionTravel * 0.75f;
@@ -736,18 +733,18 @@ return Mathf.Max(0f, spring + damper + bump);`}
             </pre>
           </div>
 
-          <div style={{ background: 'var(--ink)', color: 'var(--tile)', padding: '1.15rem', border: '2px solid var(--ink)' }}>
-            <div className="code-val" style={{ color: 'var(--butter)', fontSize: '0.85rem', marginBottom: '0.45rem' }}>
+          <div className="wood-panel">
+            <div className="code-val" style={{ color: 'var(--gold-bright)', fontSize: '0.85rem', marginBottom: '0.45rem' }}>
               Pursuit/PursuitDirector.cs
             </div>
-            <pre className="code-val" style={{ margin: 0, fontSize: '0.78rem', overflowX: 'auto', color: 'var(--tile)' }}>
+            <pre className="code-val" style={{ margin: 0, fontSize: '0.78rem', overflowX: 'auto', color: 'var(--ivory)' }}>
 {`// States: Unaware, Searching, Pursuing,
 // LosingSight (5s), Cooldown (8s), Escaped, Busted
 xpReward = Mathf.RoundToInt(
-  120f * Mathf.Pow(h, 1.5f) *
-  (1f + Mathf.Min(1.5f, Mathf.Max(0f, chaseSeconds) * 0.015f))
+  120f * Math.Pow(h, 1.5f) *
+  (1f + Math.Min(1.5f, Math.Max(0f, chaseSeconds) * 0.015f))
 );
-cashReward = Mathf.Max(150, xpReward / 2);`}
+cashReward = Math.Max(150, xpReward / 2);`}
             </pre>
           </div>
         </div>

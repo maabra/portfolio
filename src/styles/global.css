@@ -1,16 +1,29 @@
 /* ============================================================================
-   Seaside Art Deco Bathing Pavilion Design System (c. 1934)
-   Flat colour only. No gradients, no blur, no pills, no rounded card grids.
+   Modern Art Deco Design System: Ebony Black, Walnut Wood & Burnished Gold
    ============================================================================ */
 
 :root {
-  --pool: #0C4A4E;
-  --ink: #10201F;
-  --tile: #DCEAE0;
-  --mint: #86CFAE;
-  --butter: #F2C53D;
-  --lacquer: #A82C20;
-  --bread: #E2B877;
+  --obsidian: #0E0B09;
+  --ebony: #16110E;
+  --walnut: #231914;
+  --walnut-light: #35251C;
+  --wood-border: #4F3828;
+  --gold: #D4A853;
+  --gold-bright: #F0CF85;
+  --bronze: #9A7432;
+  --ivory: #F4EBDC;
+  --parchment: #C8B8A2;
+  --crimson: #B5382B;
+  --emerald: #193A30;
+
+  /* Compatibility aliases for smooth component styling */
+  --pool: var(--ebony);
+  --ink: var(--obsidian);
+  --tile: var(--ivory);
+  --mint: var(--gold);
+  --butter: var(--gold-bright);
+  --lacquer: var(--crimson);
+  --bread: #D9A760;
 
   --font-display: 'Limelight', Georgia, serif;
   --font-body: 'Alegreya Sans', Georgia, serif;
@@ -24,11 +37,11 @@
 }
 
 html {
-  background-color: var(--pool);
-  color: var(--ink);
+  background-color: var(--obsidian);
+  color: var(--ivory);
   font-family: var(--font-body);
-  font-size: 20px;
-  line-height: 1.5;
+  font-size: 19px;
+  line-height: 1.55;
   scroll-behavior: smooth;
   overflow-x: clip;
 }
@@ -36,21 +49,32 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--tile);
-  color: var(--ink);
+  background-color: var(--obsidian);
+  color: var(--ivory);
   overflow-x: clip;
 }
 
 a {
-  color: inherit;
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 2px;
+  color: var(--gold-bright);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  transition: color 0.18s ease;
+}
+
+a:hover {
+  color: var(--ivory);
 }
 
 button {
   font-family: inherit;
   font-size: inherit;
   cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 h1,
@@ -59,7 +83,8 @@ h3 {
   font-family: var(--font-display);
   font-weight: 400;
   margin: 0;
-  line-height: 1.1;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
 }
 
 p {
@@ -73,27 +98,17 @@ pre,
   font-family: var(--font-code);
 }
 
-/* Visible focus rings: 3px butter on dark, 3px ink on light */
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
 }
 
-.on-dark :focus-visible,
-.pavilion-nav :focus-visible,
-.pool-stage :focus-visible,
-.pavilion-footer :focus-visible {
-  outline: 3px solid var(--butter);
-  outline-offset: 2px;
-}
-
-/* Skip link for keyboard navigation */
 .skip-link {
   position: absolute;
   left: -9999px;
   top: 0;
-  background: var(--butter);
-  color: var(--ink);
+  background: var(--gold);
+  color: var(--obsidian);
   padding: 0.5rem 1rem;
   font-weight: 700;
   z-index: 200;
@@ -103,69 +118,132 @@ pre,
   left: 0;
 }
 
-/* ---------- Reusable Architectural Primitives ---------- */
-
-/* Triple handrail: three parallel 4px mint lines */
-.handrail {
+/* ---------- Art Deco Architectural Dividers ---------- */
+.deco-rule {
   width: 100%;
-  height: 20px;
-  background-color: var(--pool);
+  height: 14px;
+  background-color: var(--obsidian);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 0;
+  padding: 3px 0;
+  border-top: 1px solid var(--bronze);
+  border-bottom: 1px solid var(--bronze);
+}
+
+.deco-rule-line {
+  display: block;
+  width: 100%;
+  height: 2px;
+  background-color: var(--gold);
+}
+
+.handrail {
+  width: 100%;
+  height: 16px;
+  background-color: var(--obsidian);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 0;
 }
 
 .handrail-bar {
   display: block;
   width: 100%;
-  height: 4px;
-  background-color: var(--mint);
+  height: 2px;
+  background-color: var(--gold);
 }
 
-/* Tile band: upright dark tiles with thin joints */
 .tile-band {
   width: 100%;
-  height: 26px;
-  background-color: var(--ink);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26'%3E%3Crect width='22' height='26' fill='%2310201F'/%3E%3Crect x='22' width='2' height='26' fill='%23DCEAE0'/%3E%3C/svg%3E");
+  height: 20px;
+  background-color: var(--walnut);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Crect width='26' height='20' fill='%23231914'/%3E%3Crect x='26' width='2' height='20' fill='%239A7432'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
-  border-top: 2px solid var(--tile);
-  border-bottom: 2px solid var(--tile);
+  border-top: 1px solid var(--gold);
+  border-bottom: 1px solid var(--gold);
 }
 
-/* Stepped Deco plinth/sign cut with clip-path */
-.stepped-plinth {
-  clip-path: polygon(
-    12px 0%,
-    calc(100% - 12px) 0%,
-    calc(100% - 12px) 6px,
-    calc(100% - 6px) 6px,
-    calc(100% - 6px) 12px,
-    100% 12px,
-    100% 100%,
-    0% 100%,
-    0% 12px,
-    6px 12px,
-    6px 6px,
-    12px 6px
-  );
+/* ---------- Modern Buttons & Preset Chips ---------- */
+.deco-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background-color: var(--walnut);
+  color: var(--ivory);
+  border: 1.5px solid var(--bronze);
+  padding: 0.45rem 0.9rem;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
 }
 
-/* ---------- Enamel Sign Navigation ---------- */
+.deco-btn:hover {
+  border-color: var(--gold-bright);
+  background-color: var(--walnut-light);
+  color: var(--gold-bright);
+}
+
+.deco-btn.active,
+.deco-btn.primary,
+.pool-action-btn {
+  background-color: var(--gold);
+  color: var(--obsidian);
+  border: 1.5px solid var(--gold-bright);
+  padding: 0.45rem 0.95rem;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+.deco-btn.primary:hover,
+.pool-action-btn:hover {
+  background-color: var(--gold-bright);
+  color: var(--obsidian);
+}
+
+.deco-btn.danger {
+  background-color: var(--crimson);
+  color: var(--ivory);
+  border-color: #d95c4e;
+}
+
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1rem;
+  background-color: var(--walnut);
+  border: 1px solid var(--wood-border);
+  border-top: 2px solid var(--gold);
+}
+
+.preset-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-right: 0.25rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Navigation ---------- */
 .pavilion-nav {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: var(--ink);
-  color: var(--tile);
-  border-bottom: 4px solid var(--mint);
+  background-color: var(--obsidian);
+  color: var(--ivory);
+  border-bottom: 2px solid var(--gold);
 }
 
 .pavilion-nav-inner {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 0.6rem 1.25rem;
+  padding: 0.65rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -174,86 +252,85 @@ pre,
 }
 
 .enamel-brand {
-  background: var(--pool);
-  color: var(--tile);
-  border: 2px solid var(--mint);
+  background: var(--walnut);
+  color: var(--gold-bright);
+  border: 1.5px solid var(--gold);
   padding: 0.25rem 0.85rem;
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  line-height: 1.1;
+  font-size: 1.35rem;
+  line-height: 1.15;
   text-decoration: none;
-  border-radius: 0 20px 0 0;
 }
 
 .enamel-brand:hover {
-  background: var(--mint);
-  color: var(--ink);
+  background: var(--gold);
+  color: var(--obsidian);
 }
 
 .enamel-links {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
 }
 
 .enamel-sign {
   background: transparent;
-  color: var(--tile);
-  border: 2px solid transparent;
-  padding: 0.3rem 0.65rem;
-  font-family: var(--font-body);
+  color: var(--parchment);
+  border: 1.5px solid transparent;
+  padding: 0.3rem 0.7rem;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   text-decoration: none;
 }
 
 .enamel-sign:hover {
-  border-color: var(--mint);
+  color: var(--gold-bright);
+  border-color: var(--wood-border);
+  background: var(--walnut);
 }
 
 .enamel-sign.active {
-  background: var(--butter);
-  color: var(--ink);
-  border-color: var(--butter);
+  background: var(--gold);
+  color: var(--obsidian);
+  border-color: var(--gold-bright);
 }
 
 .lang-switch {
   display: inline-flex;
-  border: 2px solid var(--mint);
+  border: 1.5px solid var(--bronze);
 }
 
 .lang-btn {
-  background: var(--ink);
-  color: var(--tile);
+  background: var(--walnut);
+  color: var(--parchment);
   border: none;
   padding: 0.25rem 0.55rem;
-  font-family: var(--font-body);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
 }
 
 .lang-btn.active {
-  background: var(--butter);
-  color: var(--ink);
+  background: var(--gold);
+  color: var(--obsidian);
 }
 
 .nav-toggle {
   display: none;
-  background: var(--pool);
-  color: var(--tile);
-  border: 2px solid var(--mint);
+  background: var(--walnut);
+  color: var(--gold-bright);
+  border: 1.5px solid var(--gold);
   padding: 0.35rem 0.7rem;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
-/* ---------- Home Page: The Pool ---------- */
+/* ---------- Home Page: Gold, Wood & Black Hero ---------- */
 .pool-stage {
   position: relative;
-  background-color: var(--pool);
-  color: var(--tile);
-  min-height: calc(100vh - 66px);
+  background-color: var(--obsidian);
+  color: var(--ivory);
+  min-height: calc(100vh - 64px);
   display: grid;
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
@@ -271,22 +348,22 @@ pre,
   max-width: 1320px;
   width: 100%;
   margin: 0 auto;
-  padding: 1.75rem 1.5rem 0.75rem;
+  padding: 1.6rem 1.5rem 0.6rem;
   pointer-events: none;
 }
 
 .pool-name {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 5.4vw, 4.3rem);
-  color: var(--tile);
-  line-height: 1.02;
-  margin-bottom: 0.5rem;
+  font-size: clamp(2.1rem, 5.2vw, 4.1rem);
+  color: var(--gold-bright);
+  line-height: 1.04;
+  margin-bottom: 0.45rem;
 }
 
 .pool-intro {
-  font-size: clamp(1rem, 1.5vw, 1.15rem);
-  color: var(--tile);
-  max-width: 44ch;
+  font-size: clamp(0.98rem, 1.4vw, 1.12rem);
+  color: var(--ivory);
+  max-width: 46ch;
   margin: 0;
 }
 
@@ -298,52 +375,9 @@ pre,
   margin: 0 auto;
   padding: 0.75rem 1.5rem 1.5rem;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.85rem;
   pointer-events: none;
-}
-
-.pool-room-list {
-  pointer-events: auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-  width: 100%;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.pool-room-link {
-  display: block;
-  background-color: var(--ink);
-  color: var(--tile);
-  border: 2px solid var(--mint);
-  padding: 0.65rem 0.85rem;
-  text-decoration: none;
-  border-radius: 0 22px 0 0;
-}
-
-.pool-room-link:hover,
-.pool-room-link.highlighted {
-  background-color: var(--butter);
-  color: var(--ink);
-  border-color: var(--butter);
-}
-
-.pool-room-title {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  line-height: 1.15;
-}
-
-.pool-room-sub {
-  display: block;
-  font-size: 0.88rem;
-  margin-top: 0.2rem;
 }
 
 .pool-utility-row {
@@ -352,44 +386,62 @@ pre,
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  gap: 1rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  margin-bottom: 0.5rem;
 }
 
-.pool-action-btn {
-  background-color: var(--butter);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  padding: 0.4rem 0.9rem;
-  font-weight: 700;
-  font-size: 0.9rem;
+.pool-room-list {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.pool-action-btn:hover {
-  background-color: var(--tile);
+.pool-room-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  background-color: rgba(22, 17, 14, 0.92);
+  color: var(--ivory);
+  border: 1.5px solid var(--bronze);
+  border-top: 3px solid var(--gold);
+  padding: 0.85rem 1rem;
+  text-decoration: none;
+}
+
+.pool-room-link:hover,
+.pool-room-link.highlighted {
+  background-color: var(--walnut-light);
+  border-color: var(--gold-bright);
+  color: var(--ivory);
+}
+
+.pool-room-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--gold-bright);
+  line-height: 1.15;
+}
+
+.pool-room-sub {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--parchment);
+  margin-top: 0.3rem;
 }
 
 .pool-extra-links {
   display: flex;
-  gap: 1.25rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
-  font-size: 0.95rem;
-  font-weight: 700;
 }
 
-.pool-extra-links a {
-  color: var(--tile);
-  text-decoration: underline;
-  text-decoration-color: var(--mint);
-}
-
-.pool-extra-links a:hover {
-  color: var(--butter);
-  text-decoration-color: var(--butter);
-}
-
-/* Depth markers set in tile along the right wall */
 .depth-rail {
   position: fixed;
   right: 0.65rem;
@@ -398,48 +450,51 @@ pre,
   z-index: 40;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.45rem;
   pointer-events: none;
 }
 
 .depth-mark {
-  background: var(--ink);
-  color: var(--tile);
-  border: 2px solid var(--mint);
-  padding: 0.15rem 0.4rem;
+  background: var(--ebony);
+  color: var(--parchment);
+  border: 1.5px solid var(--bronze);
+  padding: 0.15rem 0.42rem;
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   line-height: 1;
   text-align: center;
 }
 
 .depth-mark.active {
-  background: var(--butter);
-  color: var(--ink);
-  border-color: var(--ink);
+  background: var(--gold);
+  color: var(--obsidian);
+  border-color: var(--gold-bright);
 }
 
-/* Fallback when WebGL is unavailable */
 .webgl-fallback {
   width: 100%;
   height: 100%;
-  background: var(--pool);
+  background: var(--ebony);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 2rem;
 }
 
-/* ---------- Printed Programme of the Season (CV) ---------- */
+/* ---------- Printed Programme CV (Warm Wood & Ivory) ---------- */
 .programme-sheet {
-  background-color: var(--tile);
-  color: var(--ink);
+  background-color: var(--ebony);
+  color: var(--ivory);
   padding: 3rem 1.5rem 4rem;
 }
 
 .programme-inner {
-  max-width: 980px;
+  max-width: 1020px;
   margin: 0 auto;
+  background-color: var(--walnut);
+  border: 1.5px solid var(--bronze);
+  border-top: 4px solid var(--gold);
+  padding: 2rem 2.25rem;
 }
 
 .programme-head {
@@ -449,54 +504,47 @@ pre,
   flex-wrap: wrap;
   gap: 1rem;
   padding-bottom: 1.25rem;
-  border-bottom: 4px solid var(--ink);
-  margin-bottom: 2rem;
+  border-bottom: 2px solid var(--gold);
+  margin-bottom: 1.5rem;
 }
 
 .programme-title {
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 3.6vw, 2.7rem);
-  color: var(--ink);
+  font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+  color: var(--gold-bright);
 }
 
 .programme-contact {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.15rem;
+  gap: 1rem;
   font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.programme-contact a {
-  color: var(--pool);
-}
-
-.programme-contact a:hover {
-  color: var(--lacquer);
+  font-size: 0.92rem;
 }
 
 .programme-section {
-  padding: 1.75rem 0;
-  border-bottom: 2px solid var(--ink);
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--wood-border);
 }
 
 .programme-section:last-child {
   border-bottom: none;
+  padding-bottom: 0;
 }
 
 .programme-section-title {
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  color: var(--pool);
-  margin-bottom: 1.1rem;
+  font-size: 1.45rem;
+  color: var(--gold);
+  margin-bottom: 0.9rem;
 }
 
 .programme-row {
   display: grid;
-  grid-template-columns: 165px minmax(0, 1fr);
+  grid-template-columns: 170px minmax(0, 1fr);
   gap: 1.25rem;
   padding: 0.65rem 0;
-  border-top: 1px solid rgba(16, 32, 31, 0.2);
+  border-top: 1px solid rgba(212, 168, 83, 0.14);
 }
 
 .programme-row:first-of-type {
@@ -506,112 +554,98 @@ pre,
 
 .programme-year {
   font-family: var(--font-code);
-  font-size: 0.92rem;
-  color: var(--pool);
+  font-size: 0.88rem;
+  color: var(--gold-bright);
   padding-top: 0.12rem;
 }
 
 .programme-entry-title {
   font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 0.2rem;
+  color: var(--ivory);
+  margin-bottom: 0.18rem;
 }
 
 .programme-entry-org {
-  color: var(--pool);
-  margin-bottom: 0.3rem;
+  color: var(--gold);
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
 }
 
 .programme-entry-text {
   margin: 0;
+  color: var(--parchment);
   max-width: 66ch;
 }
 
-/* ---------- Footer ---------- */
-.pavilion-footer {
-  background-color: var(--ink);
-  color: var(--tile);
-  border-top: 4px solid var(--mint);
+/* ---------- Shared Room Panels & Tables ---------- */
+.room-page {
+  background-color: var(--obsidian);
+  color: var(--ivory);
+  min-height: 100vh;
+}
+
+.room-hero {
+  background-color: var(--walnut);
+  border-bottom: 2px solid var(--gold);
   padding: 1.5rem 1.25rem;
 }
 
-.pavilion-footer-inner {
-  max-width: 1320px;
+.room-hero-inner,
+.room-body {
+  max-width: 1260px;
   margin: 0 auto;
+}
+
+.room-body {
+  padding: 1.75rem 1.25rem 3.5rem;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  font-size: 0.92rem;
+  flex-direction: column;
+  gap: 1.75rem;
 }
 
-.pavilion-footer a {
-  color: var(--mint);
+.wood-panel {
+  background-color: var(--ebony);
+  border: 1.5px solid var(--wood-border);
+  border-top: 3px solid var(--gold);
+  padding: 1.35rem;
 }
 
-/* ---------- Temporary Legacy Room Compatibility (replaced in Steps 3-5) ---------- */
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem 1.25rem 3.5rem;
-}
-
-.card {
-  background: var(--tile);
-  color: var(--ink);
-  border: 2px solid var(--ink);
+.wood-panel-alt {
+  background-color: var(--walnut);
+  border: 1.5px solid var(--bronze);
   padding: 1.25rem;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.9rem;
-  border: 2px solid var(--ink);
-  background: var(--tile);
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--butter);
-  color: var(--ink);
-}
-
-.btn-sm {
-  padding: 0.3rem 0.65rem;
-  font-size: 0.85rem;
 }
 
 .data-table-wrap {
   overflow-x: auto;
-  border: 2px solid var(--ink);
+  border: 1.5px solid var(--bronze);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
+  background-color: var(--ebony);
 }
 
 .data-table th,
 .data-table td {
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.8rem;
   text-align: left;
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--wood-border);
+  color: var(--ivory);
 }
 
 .data-table th {
-  background: var(--ink);
-  color: var(--tile);
+  background-color: var(--walnut);
+  color: var(--gold-bright);
+  font-weight: 700;
 }
 
+/* ---------- Unity Editor Replica (Sober Grey Inside Gold/Wood Garage) ---------- */
 .unity-window {
   background: #282828;
   color: #d4d4d4;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--gold);
 }
 
 .unity-topbar {
@@ -619,13 +653,15 @@ pre,
   padding: 0.5rem 0.8rem;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+  border-bottom: 1px solid #141414;
 }
 
 .unity-layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 260px;
+  grid-template-columns: 230px minmax(0, 1fr) 275px;
 }
 
 .unity-pane {
@@ -638,13 +674,14 @@ pre,
   padding: 0.4rem 0.65rem;
   font-size: 0.8rem;
   font-weight: 700;
+  color: #e5e5e5;
 }
 
 .unity-btn {
   background: #3a3a3a;
   color: #e5e5e5;
   border: 1px solid #1a1a1a;
-  padding: 0.3rem 0.6rem;
+  padding: 0.32rem 0.65rem;
   font-size: 0.8rem;
 }
 
@@ -654,12 +691,14 @@ pre,
 }
 
 .unity-console {
-  background: #2a2a2a;
-  padding: 0.6rem 0.8rem;
+  background: #242424;
+  padding: 0.65rem 0.85rem;
   font-family: var(--font-code);
   font-size: 0.8rem;
+  border-top: 1px solid #141414;
 }
 
+/* ---------- Windows 95 Monitors (Authentic Contrast) ---------- */
 .win95-window {
   background: #c0c0c0;
   color: #000;
@@ -672,7 +711,7 @@ pre,
 .win95-titlebar {
   background: #000080;
   color: #fff;
-  padding: 0.25rem 0.5rem;
+  padding: 0.28rem 0.5rem;
   font-weight: 700;
   display: flex;
   justify-content: space-between;
@@ -685,7 +724,8 @@ pre,
   border-left: 2px solid #fff;
   border-right: 2px solid #404040;
   border-bottom: 2px solid #404040;
-  padding: 0.25rem 0.6rem;
+  padding: 0.28rem 0.65rem;
+  font-weight: 700;
 }
 
 .win95-inset {
@@ -696,7 +736,26 @@ pre,
   border-bottom: 2px solid #fff;
 }
 
-/* ---------- Responsive Breakpoints ---------- */
+/* ---------- Footer ---------- */
+.pavilion-footer {
+  background-color: var(--obsidian);
+  color: var(--parchment);
+  border-top: 2px solid var(--gold);
+  padding: 1.5rem 1.25rem;
+}
+
+.pavilion-footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
   .pool-room-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -711,7 +770,7 @@ pre,
 
 @media (max-width: 768px) {
   html {
-    font-size: 18px;
+    font-size: 17px;
   }
   .nav-toggle {
     display: inline-block;
@@ -722,26 +781,25 @@ pre,
     flex-direction: column;
     align-items: stretch;
     padding-top: 0.6rem;
-    border-top: 2px solid var(--mint);
+    border-top: 1.5px solid var(--gold);
   }
   .enamel-links.open {
     display: flex;
   }
   .pool-wall-header {
-    background-color: var(--pool);
-    padding: 1.15rem 1.1rem 0.9rem;
-  }
-  .pool-extra-links {
-    background-color: var(--ink);
-    padding: 0.45rem 0.7rem;
-    border: 2px solid var(--mint);
+    background-color: rgba(14, 11, 9, 0.88);
+    padding: 1rem 1.1rem 0.8rem;
+    border-bottom: 1px solid var(--bronze);
   }
   .pool-room-list {
     grid-template-columns: 1fr;
   }
+  .programme-inner {
+    padding: 1.25rem 1rem;
+  }
   .programme-row {
     grid-template-columns: 1fr;
-    gap: 0.25rem;
+    gap: 0.2rem;
   }
 }
 

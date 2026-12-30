@@ -3,10 +3,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-/**
- * Real scan of the 3D-printed bust, reconstructed from 31 phone photos.
- * Stands on y = 0, one unit tall, face towards +z.
- */
 const BUST_URL = `${import.meta.env.BASE_URL}models/bust.glb`;
 const CAR_URL = `${import.meta.env.BASE_URL}models/toy-car.glb`;
 const BUST_HEIGHT = 2.75;
@@ -14,25 +10,30 @@ const BUST_BASE_Y = -1.2;
 const PRINT_LAYERS = 180;
 const WATER_Y = -0.58;
 
-/**
- * Satin mint PLA like the real print.
- * Extended from the base shader:
- * - Per-layer height, phase and brightness variation
- * - Wider stair-stepped rings on flat upward areas (crown, shoulders)
- * - Subtle vertical Z-seam down the back
- * - Lighter chalky scuffs and small extrusion blobs
- * - Wet darker finish below the water line
- * - fwidth fade prevents shimmer on phones
- */
-function createPrintMaterial(geometry) {
+export const BUST_FINISHES = {
+  mint: { color: 0x86cfae, roughness: 0.46, metalness: 0.0, clearcoat: 0.24 },
+  brass: { color: 0xd4a853, roughness: 0.28, metalness: 0.78, clearcoat: 0.45 },
+  walnut: { color: 0x6b442a, roughness: 0.54, metalness: 0.05, clearcoat: 0.35 },
+  ivory: { color: 0xe9dec9, roughness: 0.5, metalness: 0.0, clearcoat: 0.18 },
+};
+
+export const POOL_MOODS = {
+  goldwood: { bg: 0x0e0b09, water: 0x221912, emissive: 0x140d08, ring: 0xd4a853, key: 0xffe4b0, bounce: 0xd4a853 },
+  midnight: { bg: 0x120f0d, water: 0x162421, emissive: 0x08100e, ring: 0xf0cf85, key: 0xfff0d4, bounce: 0x86cfae },
+  amber: { bg: 0x1b120c, water: 0x3b2618, emissive: 0x1c1109, ring: 0xf0cf85, key: 0xffd58c, bounce: 0xd4a853 },
+};
+
+function createPrintMaterial(geometry, finishKey) {
   geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox;
+  const preset = BUST_FINISHES[finishKey] || BUST_FINISHES.mint;
   const mat = new THREE.MeshPhysicalMaterial({
-    color: 0x86cfae,
-    roughness: 0.46,
-    metalness: 0,
-    clearcoat: 0.24,
-    clearcoatRoughness: 0.36,
+    color: preset.color,
+    roughness: preset.roughness,
+    metalness: preset.metalness,
+    clearcoat: preset.clearcoat,
+    clearcoatRoughness: 0.32,
+    vertexColors: !!geometry.attributes.color, // crease shadow baked into the scan
   });
 
   mat.onBeforeCompile = (shader) => {
@@ -93,26 +94,17 @@ function createPrintMaterial(geometry) {
         {
           float layerIdx = floor(vLayer);
           float layerRand = hash11(layerIdx);
-          float layerTone = (layerRand - 0.5) * 0.09;
-
-          // Wider visible terraces on flatter top surfaces (head crown, shoulders)
+          float layerTone = (layerRand - 0.5) * 0.035;
           float flatness = smoothstep(0.45, 0.94, abs(dot(normalize(vWorldNormal), vec3(0.0, 1.0, 0.0))));
           float stepWave = sin((vLayer + (layerRand - 0.5) * 0.25) * 6.2831853);
-          float contourShade = stepWave * (0.045 + flatness * 0.065);
-
-          // Lighter chalky scuffs and rare micro-blobs
+          float contourShade = stepWave * (0.02 + flatness * 0.05);
           vec3 scuffCell = floor(vLocalPos * vec3(18.0, 42.0, 18.0));
-          float scuff = smoothstep(0.84, 0.97, hash31(scuffCell)) * 0.14;
-
-          // Subtle Z-seam down the back (-z)
+          float scuff = smoothstep(0.84, 0.97, hash31(scuffCell)) * 0.13;
           float backAngle = abs(atan(vLocalPos.x, -vLocalPos.z));
           float seam = (1.0 - smoothstep(0.0, 0.045, backAngle)) * 0.09;
-
           diffuseColor.rgb += vec3(layerTone + contourShade + scuff - seam);
-
-          // Wet and darker below the water line
           float wet = 1.0 - smoothstep(uWaterY - 0.06, uWaterY + 0.14, vWorldPos.y);
-          diffuseColor.rgb *= mix(1.0, 0.68, wet);
+          diffuseColor.rgb *= mix(1.0, 0.66, wet);
         }`
       )
       .replace(
@@ -125,7 +117,7 @@ function createPrintMaterial(geometry) {
           float flatness = smoothstep(0.45, 0.94, abs(dot(normalize(vWorldNormal), vec3(0.0, 1.0, 0.0))));
           vec3 up = normalize(vUp);
           vec3 slope = up - normal * dot(up, normal);
-          float strength = (0.24 + flatness * 0.18) * fade;
+          float strength = (0.15 + flatness * 0.2) * fade;
           normal = normalize(normal - slope * cos((vLayer + jitter) * 6.2831853) * strength);
         }`
       )
@@ -142,12 +134,8 @@ function createPrintMaterial(geometry) {
   return mat;
 }
 
-/**
- * 1. Deco glass bottle with stepped foot and liquid that stays level when tilted.
- */
 function buildDecoBottle() {
   const group = new THREE.Group();
-
   const pts = [
     new THREE.Vector2(0.01, -0.52),
     new THREE.Vector2(0.32, -0.52),
@@ -163,58 +151,47 @@ function buildDecoBottle() {
   ];
 
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdceae0,
+    color: 0xf4ebdc,
     roughness: 0.08,
-    metalness: 0.02,
-    transmission: 0.65,
+    metalness: 0.05,
+    transmission: 0.62,
     transparent: true,
     opacity: 0.58,
     clearcoat: 1.0,
   });
 
-  const shell = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), glassMat);
-  group.add(shell);
-
+  group.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 28), glassMat));
   const cap = new THREE.Mesh(
     new THREE.CylinderGeometry(0.115, 0.115, 0.09, 20),
-    new THREE.MeshStandardMaterial({ color: 0xf2c53d, roughness: 0.35 })
+    new THREE.MeshStandardMaterial({ color: 0xd4a853, roughness: 0.25, metalness: 0.8 })
   );
   cap.position.y = 0.55;
   group.add(cap);
 
-  // Inner liquid holder counter-rotates each frame so the surface stays horizontal
   const liquidPivot = new THREE.Group();
   liquidPivot.position.y = -0.14;
-  const liquid = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.21, 0.21, 0.44, 22),
-    new THREE.MeshStandardMaterial({
-      color: 0xa82c20,
-      roughness: 0.2,
-      transparent: true,
-      opacity: 0.88,
-    })
+  liquidPivot.add(
+    new THREE.Mesh(
+      new THREE.CylinderGeometry(0.21, 0.21, 0.44, 22),
+      new THREE.MeshStandardMaterial({ color: 0xb5382b, roughness: 0.2, transparent: true, opacity: 0.9 })
+    )
   );
-  liquidPivot.add(liquid);
   group.add(liquidPivot);
-
   group.userData.liquidPivot = liquidPivot;
   return group;
 }
 
-/**
- * 2. Meadow Peaks playing card with slight bend and rounded corners.
- */
 function buildMeadowCard() {
   const frontCanvas = document.createElement('canvas');
   frontCanvas.width = 256;
   frontCanvas.height = 360;
   const f = frontCanvas.getContext('2d');
-  f.fillStyle = '#DCEAE0';
+  f.fillStyle = '#F4EBDC';
   f.fillRect(0, 0, 256, 360);
-  f.strokeStyle = '#10201F';
+  f.strokeStyle = '#D4A853';
   f.lineWidth = 10;
   f.strokeRect(12, 12, 232, 336);
-  f.fillStyle = '#A82C20';
+  f.fillStyle = '#B5382B';
   f.font = 'bold 52px Georgia, serif';
   f.fillText('A', 28, 68);
   f.font = '42px Georgia, serif';
@@ -222,7 +199,7 @@ function buildMeadowCard() {
   f.font = '132px Georgia, serif';
   f.textAlign = 'center';
   f.fillText('♥', 128, 228);
-  f.fillStyle = '#0C4A4E';
+  f.fillStyle = '#231914';
   f.beginPath();
   f.arc(128, 365, 118, Math.PI, 0);
   f.fill();
@@ -231,12 +208,12 @@ function buildMeadowCard() {
   backCanvas.width = 256;
   backCanvas.height = 360;
   const b = backCanvas.getContext('2d');
-  b.fillStyle = '#10201F';
+  b.fillStyle = '#16110E';
   b.fillRect(0, 0, 256, 360);
-  b.strokeStyle = '#86CFAE';
+  b.strokeStyle = '#D4A853';
   b.lineWidth = 10;
   b.strokeRect(16, 16, 224, 328);
-  b.strokeStyle = '#F2C53D';
+  b.strokeStyle = '#F0CF85';
   b.lineWidth = 4;
   b.strokeRect(32, 32, 192, 296);
 
@@ -254,24 +231,14 @@ function buildMeadowCard() {
   geo.computeVertexNormals();
 
   const group = new THREE.Group();
-  const front = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.42 })
-  );
-  const back = new THREE.Mesh(
-    geo.clone(),
-    new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.45 })
-  );
+  group.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.4 })));
+  const back = new THREE.Mesh(geo.clone(), new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.42 }));
   back.rotation.y = Math.PI;
   back.position.z = -0.008;
-  group.add(front);
   group.add(back);
   return group;
 }
 
-/**
- * 3. Pixel block sculpture of a Windows 95 speech bubble with hard bevels.
- */
 function buildWin95VoxelBubble() {
   const pattern = [
     'WWWWWWWWWWWW',
@@ -288,16 +255,7 @@ function buildWin95VoxelBubble() {
     '  WGK       ',
     '  WK        ',
   ];
-
-  const palette = {
-    W: 0xffffff,
-    G: 0xc0c0c0,
-    K: 0x404040,
-    B: 0x000080,
-    M: 0xffffff,
-    D: 0x10201f,
-  };
-
+  const palette = { W: 0xffffff, G: 0xc0c0c0, K: 0x404040, B: 0x000080, M: 0xffffff, D: 0x0e0b09 };
   const group = new THREE.Group();
   const size = 0.068;
   const cubeGeo = new THREE.BoxGeometry(size, size, size * 2.2);
@@ -305,7 +263,6 @@ function buildWin95VoxelBubble() {
   Object.entries(palette).forEach(([k, hex]) => {
     mats[k] = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55 });
   });
-
   const rows = pattern.length;
   const cols = pattern[0].length;
   for (let r = 0; r < rows; r++) {
@@ -322,19 +279,56 @@ function buildWin95VoxelBubble() {
 
 export default function BustWaterScene({
   splashTrigger = 0,
+  bustFinish = 'mint',
+  poolMood = 'goldwood',
+  autoSpin = true,
   onSelectRoom,
   onHoverRoom,
   fallbackText,
 }) {
   const mountRef = useRef(null);
   const triggerSplashFnRef = useRef(null);
+  const bustMeshesRef = useRef([]);
+  const sceneRefs = useRef({});
+  const autoSpinRef = useRef(autoSpin);
   const [webglFailed, setWebglFailed] = useState(false);
+
+  useEffect(() => {
+    autoSpinRef.current = autoSpin;
+  }, [autoSpin]);
 
   useEffect(() => {
     if (splashTrigger > 0 && triggerSplashFnRef.current) {
       triggerSplashFnRef.current(1.25);
     }
   }, [splashTrigger]);
+
+  // Live update bust finish preset without reloading GLB!
+  useEffect(() => {
+    const preset = BUST_FINISHES[bustFinish] || BUST_FINISHES.mint;
+    bustMeshesRef.current.forEach((mesh) => {
+      if (!mesh.material) return;
+      mesh.material.color.setHex(preset.color);
+      mesh.material.roughness = preset.roughness;
+      mesh.material.metalness = preset.metalness;
+      mesh.material.clearcoat = preset.clearcoat;
+      mesh.material.needsUpdate = true;
+    });
+  }, [bustFinish]);
+
+  // Live update pool mood lighting preset!
+  useEffect(() => {
+    const m = POOL_MOODS[poolMood] || POOL_MOODS.goldwood;
+    const refs = sceneRefs.current;
+    if (!refs.scene) return;
+    refs.scene.background.setHex(m.bg);
+    refs.scene.fog.color.setHex(m.bg);
+    refs.waterMat.color.setHex(m.water);
+    refs.waterMat.emissive.setHex(m.emissive);
+    refs.sunLight.color.setHex(m.key);
+    refs.poolBounce.color.setHex(m.bounce);
+    refs.rings?.forEach((r) => r.mesh.material.color.setHex(m.ring));
+  }, [poolMood]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -356,9 +350,10 @@ export default function BustWaterScene({
       return;
     }
 
+    const mood = POOL_MOODS[poolMood] || POOL_MOODS.goldwood;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c4a4e);
-    scene.fog = new THREE.FogExp2(0x0c4a4e, 0.042);
+    scene.background = new THREE.Color(mood.bg);
+    scene.fog = new THREE.FogExp2(mood.bg, 0.045);
 
     const camera = new THREE.PerspectiveCamera(
       isMobile ? 54 : 42,
@@ -371,19 +366,18 @@ export default function BustWaterScene({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
 
-    // Seaside daylight pavilion lighting (no neon cyan/purple)
-    const ambient = new THREE.HemisphereLight(0xdceae0, 0x10201f, 1.3);
+    const ambient = new THREE.HemisphereLight(0xf4ebdc, 0x16110e, 1.1);
     scene.add(ambient);
 
-    const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.1);
-    sunLight.position.set(4.5, 7.5, 5.5);
+    const sunLight = new THREE.DirectionalLight(mood.key, 2.3);
+    sunLight.position.set(5.5, 6.5, 4.5); // from the side, so the face keeps its relief
     scene.add(sunLight);
 
-    const poolBounce = new THREE.DirectionalLight(0x86cfae, 0.85);
-    poolBounce.position.set(-4, 2, -3);
+    const poolBounce = new THREE.DirectionalLight(mood.bounce, 1.0);
+    poolBounce.position.set(-4, 2.2, -3);
     scene.add(poolBounce);
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -397,11 +391,11 @@ export default function BustWaterScene({
         else obj.material?.dispose();
       });
 
-    // Scanned bust: rises out of the water once loaded
     const bust = new THREE.Group();
     bust.visible = false;
     scene.add(bust);
     let rise = prefersReduced ? 1 : 0;
+    bustMeshesRef.current = [];
 
     loader.load(
       BUST_URL,
@@ -413,7 +407,8 @@ export default function BustWaterScene({
         model.traverse((obj) => {
           if (obj.isMesh) {
             obj.material.dispose();
-            obj.material = createPrintMaterial(obj.geometry);
+            obj.material = createPrintMaterial(obj.geometry, bustFinish);
+            bustMeshesRef.current.push(obj);
           }
         });
         model.scale.multiplyScalar(BUST_HEIGHT);
@@ -429,7 +424,6 @@ export default function BustWaterScene({
       (err) => console.error('Bust model could not be loaded', err)
     );
 
-    // 4 real 3D project objects floating in the same pool scene
     const interactiveObjects = [];
     const registerFloat = (id, route, group, pos, baseRotY = 0) => {
       group.position.set(pos[0], pos[1], pos[2]);
@@ -442,11 +436,8 @@ export default function BustWaterScene({
       interactiveObjects.push(group);
     };
 
-    // Object 1: Deco bottle
-    const bottleObj = buildDecoBottle();
-    registerFloat('bottle', '#/bottle', bottleObj, [-2.55, -0.35, 1.35], 0.4);
+    registerFloat('bottle', '#/bottle', buildDecoBottle(), [-2.55, -0.35, 1.35], 0.4);
 
-    // Object 2: Toy car (real toy-car.glb with rolling wheels)
     const carHolder = new THREE.Group();
     const carWheels = [];
     registerFloat('car', '#/car-thing', carHolder, [-1.45, -0.45, 2.25], 0.65);
@@ -473,15 +464,9 @@ export default function BustWaterScene({
       (err) => console.error('Car model could not be loaded', err)
     );
 
-    // Object 3: Meadow Peaks card
-    const cardObj = buildMeadowCard();
-    registerFloat('solitaire', '#/solitaire', cardObj, [1.55, -0.25, 2.15], -0.45);
+    registerFloat('solitaire', '#/solitaire', buildMeadowCard(), [1.55, -0.25, 2.15], -0.45);
+    registerFloat('chat', '#/chatakadabra', buildWin95VoxelBubble(), [2.6, -0.2, 1.15], -0.55);
 
-    // Object 4: Windows 95 pixel chat bubble
-    const bubbleObj = buildWin95VoxelBubble();
-    registerFloat('chat', '#/chatakadabra', bubbleObj, [2.6, -0.2, 1.15], -0.55);
-
-    // Seaside bathing pool water surface
     const segs = isMobile ? 36 : 72;
     const waterGeo = new THREE.PlaneGeometry(24, 24, segs, segs);
     waterGeo.rotateX(-Math.PI / 2);
@@ -490,27 +475,26 @@ export default function BustWaterScene({
     for (let i = 0; i < waterPos.count; i++) baseY[i] = waterPos.getY(i);
 
     const waterMat = new THREE.MeshPhysicalMaterial({
-      color: 0x116368,
-      emissive: 0x072c2f,
-      emissiveIntensity: 0.35,
-      roughness: 0.12,
-      metalness: 0.08,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.08,
+      color: mood.water,
+      emissive: mood.emissive,
+      emissiveIntensity: 0.4,
+      roughness: 0.1,
+      metalness: 0.25,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
     });
     const water = new THREE.Mesh(waterGeo, waterMat);
     water.position.y = WATER_Y;
     scene.add(water);
 
-    // Concentric rings travelling to the pool edge
     const ringGeo = new THREE.RingGeometry(0.95, 1.14, 48);
     ringGeo.rotateX(-Math.PI / 2);
     const rings = [];
     for (let i = 0; i < 3; i++) {
       const mat = new THREE.MeshBasicMaterial({
-        color: 0xdceae0,
+        color: mood.ring,
         transparent: true,
         opacity: 0,
         side: THREE.DoubleSide,
@@ -522,16 +506,17 @@ export default function BustWaterScene({
       rings.push({ mesh: ring, age: i * 1.1, maxAge: 2.8 });
     }
 
-    // Crown of splash droplets
+    sceneRefs.current = { scene, waterMat, sunLight, poolBounce, rings };
+
     const dropletCount = isMobile ? 32 : 64;
     const dropletGeo = new THREE.SphereGeometry(0.06, 10, 10);
     const dropletMat = new THREE.MeshPhysicalMaterial({
-      color: 0xdceae0,
+      color: 0xf0cf85,
       roughness: 0.08,
-      metalness: 0.05,
+      metalness: 0.2,
       clearcoat: 1.0,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.85,
     });
 
     const droplets = [];
@@ -567,7 +552,6 @@ export default function BustWaterScene({
     triggerSplashFnRef.current = triggerSplash;
     if (!prefersReduced) triggerSplash(0.95);
 
-    // Raycasting for the 4 floating room objects + drag-to-turn bust
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(0, 0);
     let hoveredRoom = null;
@@ -618,11 +602,8 @@ export default function BustWaterScene({
     const onPointerUp = () => {
       if (dragX !== null && dragMoved < 8) {
         const hit = findHitObject();
-        if (hit && onSelectRoom) {
-          onSelectRoom(hit.userData.route);
-        } else {
-          triggerSplash(1.1);
-        }
+        if (hit && onSelectRoom) onSelectRoom(hit.userData.route);
+        else triggerSplash(1.1);
       }
       dragX = null;
     };
@@ -632,7 +613,6 @@ export default function BustWaterScene({
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
 
-    // Pause when offscreen or tab hidden
     let isVisible = true;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -682,24 +662,22 @@ export default function BustWaterScene({
 
       const bob = prefersReduced ? 0 : Math.sin(t * 1.7) * 0.14;
       bust.position.y = 0.2 - sunk + bob;
-      bust.rotation.y = spin + (prefersReduced ? 0 : Math.sin(t * 0.4) * 0.28);
+      bust.rotation.y = spin + (!prefersReduced && autoSpinRef.current ? Math.sin(t * 0.45) * 0.35 : 0);
       bust.rotation.z = prefersReduced ? 0 : Math.sin(t * 1.4) * 0.05;
       bust.rotation.x = prefersReduced ? 0 : Math.cos(t * 1.2) * 0.04;
 
-      // Animate 4 floating objects in the pool
       interactiveObjects.forEach((obj, idx) => {
         const [bx, by, bz] = obj.userData.basePos;
         const phase = idx * 1.45;
         const isHovered = hoveredRoom === obj.userData.roomId;
         const floatY = prefersReduced ? 0 : Math.sin(t * 1.8 + phase) * 0.07;
-        obj.position.set(bx, by + floatY + (isHovered ? 0.12 : 0), bz);
+        obj.position.set(bx, by + floatY + (isHovered ? 0.14 : 0), bz);
 
         if (!prefersReduced) {
           obj.rotation.z = Math.sin(t * 1.3 + phase) * 0.09;
           obj.rotation.x = Math.cos(t * 1.1 + phase) * 0.06;
         }
         if (obj.userData.roomId === 'bottle' && obj.userData.liquidPivot) {
-          // Keep liquid horizontal inside the tilting bottle
           obj.userData.liquidPivot.rotation.z = -obj.rotation.z;
           obj.userData.liquidPivot.rotation.x = -obj.rotation.x;
         }
@@ -710,7 +688,6 @@ export default function BustWaterScene({
         }
       });
 
-      // Pool water surface ripples
       if (!prefersReduced) {
         for (let i = 0; i < waterPos.count; i++) {
           const x = waterPos.getX(i);
