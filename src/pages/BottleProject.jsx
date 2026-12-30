@@ -1,466 +1,391 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ExternalLink, Factory, Pause, Play, Sliders } from 'lucide-react';
+import React, { useState } from 'react';
+import { BOTTLE_SAMPLES, BOTTLE_SUMMARY, ENSEMBLE_ABS_ERRORS } from '../data/bottleData.js';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-const METHODS = {
-  cielab: {
-    name: 'CIELAB Gradient',
-    file: 'algoritmi/lab_euklidska.py',
-    matched: 32,
-    precision: 0.696,
-    recall: 0.492,
-    iou: 0.752,
-    mae: 16.69,
-    rmse: 22.72,
-    time: 0.255,
-    color: '#38bdf8',
-    errorJitter: 2.2,
-    how: 'Computes Euclidean color distance between neighboring pixels in perceptually uniform CIELAB space (ΔE), suppressing illumination shifts compared to raw RGB.',
-    finding: 'Fastest high-precision method (0.696 precision, 0.255 s/img). Ideal for controlled factory conveyor lighting.',
+const COPY = {
+  en: {
+    back: 'Back to the pool',
+    repo: 'Open the source',
+    title: 'Bottle levels',
+    lead: 'Master thesis, Juraj Dobrila University of Pula, 2026. I took 36 photos of 65 bottles with a phone in ordinary rooms and tested four classical OpenCV methods with no machine learning.',
+    precomputed:
+      'All processed photos and numbers below were calculated beforehand by running the Python code in the repository on the real test set.',
+    windowHeading: 'The measuring window',
+    pickBottle: 'Pick a bottle from the set:',
+    pickMethod: 'Method:',
+    stepLabels: ['1. Original photo', '2. Pre-computed output', '3. Hand-marked level'],
+    gtLabel: 'Hand-marked level',
+    estLabel: 'Estimated level',
+    errLabel: 'Error (points)',
+    iouLabel: 'Box IoU',
+    compareHeading: 'Same bottle, four methods',
+    compareSub: 'Every method sees the exact same photograph. Pick one of the failure cases above to see how reflections, labels and clear liquid break the meniscus line.',
+    factoryHeading: 'Would it pass on a real bottling line?',
+    factoryBody:
+      'No. Across the 44 bottles covered by the median of the four methods, the mean error is 14.2 percentage points. Slide the allowed error tolerance below to see how many good bottles would be thrown out purely by measurement error.',
+    toleranceLabel: 'Allowed error tolerance:',
+    rejectedStat: (rej, total) => `${rej} of ${total} bottles would be falsely rejected`,
+    fixNote:
+      'What would fix it for a real line: a fixed camera at one distance, even backlighting behind the glass, and one known bottle shape instead of mixed phone photos.',
+    resultsHeading: 'Results on 36 photos (65 bottles)',
+    resultsCaveat:
+      'A bottle counts as found from an IoU of 0.4. Fill error is calculated only on bottles the method found, so Chan-Vese has the smallest error (14.53 points) while also missing the most bottles (39 of 65).',
+    formulaNote: 'Fill formula used across all four methods:',
+    chartTitle: 'Bottles found (of 65) vs mean fill error (percentage points)',
   },
-  rgb: {
-    name: 'RGB Gradient',
-    file: 'algoritmi/rgb_euklidska.py',
-    matched: 29,
-    precision: 0.617,
-    recall: 0.446,
-    iou: 0.767,
-    mae: 17.02,
-    rmse: 23.71,
-    time: 0.249,
-    color: '#f59e0b',
-    errorJitter: 4.5,
-    how: 'Runs the same Euclidean neighbor-gradient detector directly in BGR/RGB space as a color-space ablation baseline.',
-    finding: 'Slightly faster (0.249 s/img) but noticeably lower precision and recall when shadows or reflections hit the bottle.',
-  },
-  kmeans: {
-    name: 'K-means Clustering',
-    file: 'algoritmi/kmeans_euklidska.py',
-    matched: 39,
-    precision: 0.684,
-    recall: 0.6,
-    iou: 0.767,
-    mae: 15.77,
-    rmse: 21.32,
-    time: 2.199,
-    color: '#a78bfa',
-    errorJitter: 2.8,
-    how: 'Groups pixels by Euclidean distance to cluster centers combining color, saturation, and spatial coordinates to localize bottles even on cluttered backgrounds.',
-    finding: 'Highest recall (39/65 bottles matched, 0.600) at the cost of longest compute time (2.199 s/img).',
-  },
-  chanvese: {
-    name: 'Chan–Vese Segmentation',
-    file: 'algoritmi/chanvese_euklidska.py',
-    matched: 26,
-    precision: 0.684,
-    recall: 0.4,
-    iou: 0.738,
-    mae: 14.53,
-    rmse: 19.29,
-    time: 1.04,
-    color: '#10b981',
-    errorJitter: 1.4,
-    how: 'Iteratively separates foreground/background regions via squared Euclidean distance to regional mean colors with morphological smoothing.',
-    finding: 'Lowest fill-level error among matched detections (14.53 pp MAE / 19.29 pp RMSE).',
+  hr: {
+    back: 'Natrag na bazen',
+    repo: 'Otvori izvorni kod',
+    title: 'Razina u bocama',
+    lead: 'Diplomski rad, Sveučilište Jurja Dobrile u Puli, 2026. Fotografirao sam 36 slika sa 65 boca mobitelom u običnim prostorijama i testirao četiri klasične OpenCV metode bez strojnog učenja.',
+    precomputed:
+      'Sve obrađene slike i brojevi ispod izračunati su unaprijed pokretanjem Python koda iz repozitorija na stvarnom skupu fotografija.',
+    windowHeading: 'Mjerni prozor',
+    pickBottle: 'Odaberi bocu iz skupa:',
+    pickMethod: 'Metoda:',
+    stepLabels: ['1. Izvorna fotografija', '2. Obrađeni rezultat', '3. Ručno označena razina'],
+    gtLabel: 'Stvarna razina',
+    estLabel: 'Procijenjena razina',
+    errLabel: 'Pogreška (bodovi)',
+    iouLabel: 'IoU okvira',
+    compareHeading: 'Ista boca, četiri metode',
+    compareSub: 'Svaka metoda dobiva istu fotografiju. Odaberi jedan od neuspjelih primjera iznad da vidiš kako odsjaji, etikete i prozirna tekućina kvare crtu razine.',
+    factoryHeading: 'Bi li ovo prošlo na pravoj punionici?',
+    factoryBody:
+      'Ne. Na 44 boce koje pokriva medijan četiriju metoda prosječna pogreška iznosi 14,2 postotna boda. Pomiči dopuštenu toleranciju ispod da vidiš koliko bi ispravnih boca bilo odbačeno samo zbog pogreške mjerenja.',
+    toleranceLabel: 'Dopuštena tolerancija pogreške:',
+    rejectedStat: (rej, total) => `${rej} od ${total} boca bilo bi lažno odbačeno`,
+    fixNote:
+      'Što bi pomoglo na stvarnoj traci: fiksna kamera na jednoj udaljenosti, ujednačeno pozadinsko osvjetljenje iza stakla i jedan poznati oblik boce umjesto različitih fotografija mobitelom.',
+    resultsHeading: 'Rezultati na 36 fotografija (65 boca)',
+    resultsCaveat:
+      'Boca se računa kao pronađena od IoU 0,4. Pogreška razine računa se samo na pronađenim bocama, pa Chan-Vese ima najmanju pogrešku (14,53 boda), ali ujedno promašuje najviše boca (39 od 65).',
+    formulaNote: 'Formula za razinu punjenja u sve četiri metode:',
+    chartTitle: 'Pronađene boce (od 65) i prosječna pogreška (postotni bodovi)',
   },
 };
 
 export default function BottleProject({ onNavigate }) {
-  const [methodKey, setMethodKey] = useState('cielab');
-  const [lighting, setLighting] = useState('factory');
-  const [liquidType, setLiquidType] = useState('amber');
-  const [targetMinFill, setTargetMinFill] = useState(65);
-  const [running, setRunning] = useState(true);
-  const [stats, setStats] = useState({ inspected: 12, passed: 9, rejected: 3, lastFill: 74, estMl: 372 });
-  const canvasRef = useRef(null);
+  const { lang } = useLanguage();
+  const t = COPY[lang];
+  const base = import.meta.env.BASE_URL;
 
-  const method = METHODS[methodKey];
+  const [sampleIdx, setSampleIdx] = useState(0);
+  const [methodId, setMethodId] = useState('lab');
+  const [step, setStep] = useState(2);
+  const [tolerance, setTolerance] = useState(10);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+  const sample = BOTTLE_SAMPLES[sampleIdx];
+  const activeRes = sample.results[methodId];
+  const rejectedCount = ENSEMBLE_ABS_ERRORS.filter((e) => e > tolerance).length;
 
-    let animId = 0;
-    let lastTime = performance.now();
-    const bottles = [
-      { x: 90, trueFill: 76, measured: null, status: null },
-      { x: 290, trueFill: 48, measured: null, status: null },
-      { x: 490, trueFill: 81, measured: null, status: null },
-      { x: 690, trueFill: 69, measured: null, status: null },
-    ];
-
-    const render = (now) => {
-      animId = requestAnimationFrame(render);
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      const w = canvas.width;
-      const h = canvas.height;
-
-      // Factory backdrop based on lighting mode
-      ctx.fillStyle = lighting === 'factory' ? '#0b1324' : lighting === 'backlit' ? '#172554' : '#1f1926';
-      ctx.fillRect(0, 0, w, h);
-
-      // Clutter grid if cluttered mode
-      if (lighting === 'cluttered') {
-        ctx.strokeStyle = 'rgba(244, 114, 182, 0.14)';
-        for (let i = 0; i < w; i += 24) {
-          ctx.beginPath();
-          ctx.moveTo(i, 0);
-          ctx.lineTo(i + 40, h);
-          ctx.stroke();
-        }
-      }
-
-      // Vision inspection zone in center
-      const camX = w * 0.5;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.fillRect(camX - 85, 22, 170, h - 78);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.setLineDash([6, 4]);
-      ctx.strokeRect(camX - 85, 22, 170, h - 78);
-      ctx.setLineDash([]);
-
-      // Camera housing label
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(camX - 58, 8, 116, 22);
-      ctx.strokeStyle = method.color;
-      ctx.strokeRect(camX - 58, 8, 116, 22);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 11px JetBrains Mono, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('CV CAM · ' + methodKey.toUpperCase(), camX, 23);
-
-      // Conveyor belt
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(0, h - 54, w, 54);
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(0, h - 54, w, 6);
-      const beltOffset = running ? (now * 0.085) % 40 : 0;
-      ctx.fillStyle = '#475569';
-      for (let rx = -40 + beltOffset; rx < w + 40; rx += 40) {
-        ctx.fillRect(rx, h - 42, 14, 24);
-      }
-
-      // Update & draw bottles
-      bottles.forEach((b) => {
-        if (running) {
-          b.x += 82 * dt;
-          if (b.x > w + 70) {
-            b.x = -70;
-            b.trueFill = Math.round(28 + Math.random() * 58);
-            b.measured = null;
-            b.status = null;
-          }
-        }
-
-        const bw = 54;
-        const bh = 128;
-        const bx = b.x - bw / 2;
-        const by = h - 54 - bh;
-
-        // Inspect when passing through CV camera zone
-        const inZone = Math.abs(b.x - camX) < 76;
-        if (inZone && b.measured === null) {
-          const noiseMult = lighting === 'cluttered' ? 1.8 : lighting === 'backlit' ? 1.2 : 0.8;
-          const jitter = (Math.random() - 0.5) * method.errorJitter * 2 * noiseMult;
-          const est = Math.max(5, Math.min(98, Math.round(b.trueFill + jitter)));
-          b.measured = est;
-          b.status = est >= targetMinFill ? 'PASS' : 'REJECT';
-          setStats((prev) => ({
-            inspected: prev.inspected + 1,
-            passed: prev.passed + (b.status === 'PASS' ? 1 : 0),
-            rejected: prev.rejected + (b.status === 'REJECT' ? 1 : 0),
-            lastFill: est,
-            estMl: Math.round(est * 5.0),
-          }));
-        }
-
-        // Bottle silhouette
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.16)';
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(bx, by + 24, bw, bh - 24, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        // Bottle neck & cap
-        ctx.fillRect(b.x - 11, by + 6, 22, 18);
-        ctx.strokeRect(b.x - 11, by + 6, 22, 18);
-        ctx.fillStyle = '#0ea5e9';
-        ctx.fillRect(b.x - 13, by, 26, 8);
-
-        // Liquid fill
-        const fillH = ((bh - 28) * b.trueFill) / 100;
-        const liquidY = by + bh - fillH;
-        ctx.fillStyle =
-          liquidType === 'amber'
-            ? 'rgba(245, 158, 11, 0.82)'
-            : liquidType === 'clear'
-            ? 'rgba(186, 230, 253, 0.42)'
-            : 'rgba(16, 185, 129, 0.78)';
-        ctx.fillRect(bx + 3, liquidY, bw - 6, fillH - 2);
-
-        // CV overlay when inside or after camera
-        if (inZone || b.measured !== null) {
-          // Bounding box
-          ctx.strokeStyle = method.color;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(bx - 5, by - 4, bw + 10, bh + 6);
-
-          // Vertical search segments (actual algorithm behavior!)
-          if (inZone) {
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-            ctx.lineWidth = 1;
-            for (let s = 1; s <= 4; s++) {
-              const sx = bx + (bw * s) / 5;
-              ctx.beginPath();
-              ctx.moveTo(sx, by + 24);
-              ctx.lineTo(sx, by + bh);
-              ctx.stroke();
-            }
-          }
-
-          // Detected horizontal meniscus line
-          const detY = by + bh - ((bh - 28) * (b.measured ?? b.trueFill)) / 100;
-          ctx.strokeStyle = b.status === 'REJECT' ? '#ef4444' : '#22c55e';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(bx - 8, detY);
-          ctx.lineTo(bx + bw + 8, detY);
-          ctx.stroke();
-
-          // Tag badge
-          ctx.fillStyle = b.status === 'REJECT' ? '#991b1b' : '#065f46';
-          ctx.fillRect(bx - 6, by - 26, bw + 12, 18);
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 10px JetBrains Mono, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(`${b.measured ?? b.trueFill}% ${b.status ?? ''}`, b.x, by - 13);
-        }
-      });
-    };
-
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [methodKey, lighting, liquidType, targetMinFill, running, method]);
+  const origSrc = `${base}bottle/orig/${sample.id}.webp`;
+  const procSrc = `${base}bottle/${methodId}/${sample.id}.png`;
 
   return (
-    <div className="container">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        <button className="btn btn-sm" onClick={() => onNavigate('#/')}>
-          <ArrowLeft size={14} /> Home
-        </button>
-        <span className="pill">Project 01 · Master’s Thesis (2026)</span>
-        <a
-          className="btn btn-sm"
-          href="https://github.com/maabra/bottle-fill-level-detection"
-          target="_blank"
-          rel="noreferrer"
-          style={{ marginLeft: 'auto' }}
-        >
-          GitHub Repo <ExternalLink size={14} />
-        </a>
-      </div>
-
-      <div className="section-header">
-        <div>
-          <div className="eyebrow">
-            <Factory size={14} /> Classical Computer Vision · OpenCV & NumPy
-          </div>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 3.6vw, 2.75rem)' }}>Bottle Fill-Level Detection</h1>
-          <p style={{ maxWidth: 740, marginTop: '0.5rem' }}>
-            Industrial visual inspection without deep-learning training overhead: detects bottles,
-            divides each silhouette into vertical search segments, combines them into a horizontal
-            air-liquid meniscus line, and computes fill percentage & rotational volume approximation.
-          </p>
-        </div>
-      </div>
-
-      {/* INTERACTIVE FACTORY CONVEYOR SIMULATOR */}
-      <div className="card" style={{ marginBottom: '1.75rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            marginBottom: '1rem',
-          }}
-        >
-          <div>
-            <h2 style={{ fontSize: '1.25rem' }}>Interactive Factory Inspection Line</h2>
-            <p style={{ margin: '0.2rem 0 0', fontSize: '0.86rem' }}>
-              Switch algorithms & lighting to watch bounding-box localization, vertical segment
-              meniscus detection, and automated Pass/Reject gating.
-            </p>
-          </div>
-          <button className="btn btn-sm" onClick={() => setRunning((r) => !r)}>
-            {running ? <Pause size={14} /> : <Play size={14} />}
-            {running ? 'Pause Belt' : 'Resume Belt'}
-          </button>
-        </div>
-
-        {/* Method selector pills */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-          {Object.entries(METHODS).map(([key, m]) => (
+    <div style={{ backgroundColor: 'var(--tile)', color: 'var(--ink)' }}>
+      {/* Bar header */}
+      <div style={{ backgroundColor: 'var(--ink)', color: 'var(--tile)', padding: '1.5rem 1.25rem' }} className="on-dark">
+        <div style={{ maxWidth: 1220, margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
             <button
-              key={key}
-              className={`btn btn-sm ${methodKey === key ? 'btn-primary' : ''}`}
-              onClick={() => setMethodKey(key)}
+              type="button"
+              className="pool-action-btn"
+              onClick={() => onNavigate('#/')}
             >
-              {m.name}
+              {t.back}
             </button>
-          ))}
+            <a
+              href="https://github.com/maabra/bottle-fill-level-detection"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: 'var(--mint)', fontWeight: 700, alignSelf: 'center' }}
+            >
+              {t.repo}
+            </a>
+          </div>
+
+          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4.5vw, 3.4rem)', color: 'var(--tile)' }}>
+            {t.title}
+          </h1>
+          <p style={{ color: 'var(--tile)', marginTop: '0.6rem', marginBottom: 0 }}>{t.lead}</p>
+        </div>
+      </div>
+
+      <div className="tile-band" aria-hidden="true" />
+
+      {/* 1. THE MEASURING WINDOW (first screen: the real bottle being measured) */}
+      <section style={{ maxWidth: 1220, margin: '0 auto', padding: '2rem 1.25rem' }}>
+        <h2 style={{ fontSize: '1.85rem', color: 'var(--pool)', marginBottom: '0.4rem' }}>
+          {t.windowHeading}
+        </h2>
+        <p style={{ marginBottom: '1.25rem' }}>{t.precomputed}</p>
+
+        {/* Belt selector of 5 real bottles */}
+        <div style={{ marginBottom: '1rem' }}>
+          <div style={{ fontWeight: 700, marginBottom: '0.4rem' }}>{t.pickBottle}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+            {BOTTLE_SAMPLES.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSampleIdx(idx)}
+                style={{
+                  background: sampleIdx === idx ? 'var(--butter)' : 'var(--ink)',
+                  color: sampleIdx === idx ? 'var(--ink)' : 'var(--tile)',
+                  border: '2px solid var(--ink)',
+                  padding: '0.4rem 0.75rem',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                }}
+              >
+                {s.label[lang]}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div style={{ width: '100%', overflow: 'hidden', borderRadius: 12, border: '1px solid var(--border)' }}>
-          <canvas
-            ref={canvasRef}
-            width={780}
-            height={250}
-            style={{ width: '100%', height: 'auto', display: 'block' }}
-          />
+        {/* Method & step controls */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', marginBottom: '1.25rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+            <span style={{ fontWeight: 700 }}>{t.pickMethod}</span>
+            {BOTTLE_SUMMARY.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMethodId(m.id)}
+                style={{
+                  background: methodId === m.id ? 'var(--pool)' : 'var(--tile)',
+                  color: methodId === m.id ? 'var(--tile)' : 'var(--ink)',
+                  border: '2px solid var(--ink)',
+                  padding: '0.3rem 0.65rem',
+                  fontWeight: 700,
+                  fontSize: '0.86rem',
+                }}
+              >
+                {m.name[lang]}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+            {t.stepLabels.map((lbl, idx) => (
+              <button
+                key={lbl}
+                type="button"
+                onClick={() => setStep(idx)}
+                style={{
+                  background: step === idx ? 'var(--butter)' : 'var(--tile)',
+                  color: 'var(--ink)',
+                  border: '2px solid var(--ink)',
+                  padding: '0.3rem 0.65rem',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                }}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Controls & Live Telemetry */}
+        {/* Measuring window display */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1rem',
-            marginTop: '1rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '1.5rem',
+            border: '3px solid var(--ink)',
+            backgroundColor: 'var(--ink)',
+            color: 'var(--tile)',
+            padding: '1.25rem',
           }}
         >
-          <div>
-            <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
-              <Sliders size={12} style={{ verticalAlign: 'middle' }} /> Lighting Condition
-            </div>
-            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-              {['factory', 'backlit', 'cluttered'].map((l) => (
-                <button
-                  key={l}
-                  className={`btn btn-sm ${lighting === l ? 'btn-primary' : ''}`}
-                  onClick={() => setLighting(l)}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
-              Liquid Appearance
-            </div>
-            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-              {['amber', 'clear', 'emerald'].map((liq) => (
-                <button
-                  key={liq}
-                  className={`btn btn-sm ${liquidType === liq ? 'btn-primary' : ''}`}
-                  onClick={() => setLiquidType(liq)}
-                >
-                  {liq}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="mono" style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
-              QA Min Fill Threshold: {targetMinFill}%
-            </div>
-            <input
-              type="range"
-              min="30"
-              max="85"
-              value={targetMinFill}
-              onChange={(e) => setTargetMinFill(Number(e.target.value))}
-              style={{ width: '100%' }}
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#071413', padding: '0.5rem' }}>
+            <img
+              src={step === 0 ? origSrc : procSrc}
+              alt={`${sample.label[lang]} (${step === 0 ? 'original' : methodId})`}
+              style={{ maxHeight: 420, maxWidth: '100%', width: 'auto', display: 'block' }}
             />
           </div>
 
-          <div
-            style={{
-              background: 'rgba(7, 11, 20, 0.7)',
-              border: '1px solid var(--border)',
-              borderRadius: 10,
-              padding: '0.65rem 0.85rem',
-            }}
-          >
-            <div className="mono" style={{ fontSize: '0.72rem', color: '#38bdf8' }}>
-              LIVE TELEMETRY ({method.time}s/img)
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
+            <div>
+              <h3 style={{ fontSize: '1.5rem', color: 'var(--mint)', marginBottom: '0.35rem' }}>
+                {sample.label[lang]}
+              </h3>
+              <p style={{ color: 'var(--tile)', marginBottom: '0.75rem' }}>{sample.condition[lang]}</p>
+              <p style={{ color: 'var(--tile)' }}>{sample.note[lang]}</p>
             </div>
-            <div style={{ fontSize: '0.86rem', marginTop: '0.2rem' }}>
-              Last: <strong>{stats.lastFill}%</strong> (~{stats.estMl} mL) · Pass:{' '}
-              <span style={{ color: '#10b981' }}>{stats.passed}</span> / Reject:{' '}
-              <span style={{ color: '#ef4444' }}>{stats.rejected}</span>
+
+            <div style={{ borderTop: '2px solid var(--mint)', paddingTop: '0.9rem', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.85rem' }}>
+              <div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--mint)' }}>{t.estLabel}</div>
+                <div className="code-val" style={{ fontSize: '1.35rem' }}>
+                  {step === 0 ? '...' : `${activeRes.est.toFixed(1)}%`}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--mint)' }}>{t.iouLabel}</div>
+                <div className="code-val" style={{ fontSize: '1.35rem' }}>
+                  {step === 0 ? '...' : activeRes.iou.toFixed(3)}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--butter)' }}>{t.gtLabel}</div>
+                <div className="code-val" style={{ fontSize: '1.35rem', color: 'var(--butter)' }}>
+                  {step === 2 ? `${sample.groundTruth.toFixed(1)}%` : '...'}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--butter)' }}>{t.errLabel}</div>
+                <div
+                  className="code-val"
+                  style={{
+                    fontSize: '1.35rem',
+                    color: step === 2 && Math.abs(activeRes.err) > 15 ? '#ff8b80' : 'var(--tile)',
+                  }}
+                >
+                  {step === 2 ? `${activeRes.err > 0 ? '+' : ''}${activeRes.err.toFixed(1)}` : '...'}
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* 2. SAME BOTTLE, FOUR METHODS */}
+      <section style={{ maxWidth: 1220, margin: '0 auto', padding: '1rem 1.25rem 2.5rem' }}>
+        <h2 style={{ fontSize: '1.85rem', color: 'var(--pool)', marginBottom: '0.4rem' }}>
+          {t.compareHeading}
+        </h2>
+        <p style={{ marginBottom: '1.25rem' }}>{t.compareSub}</p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+          {BOTTLE_SUMMARY.map((m) => {
+            const res = sample.results[m.id];
+            return (
+              <div key={m.id} style={{ border: '2px solid var(--ink)', backgroundColor: '#fff', padding: '0.75rem' }}>
+                <div style={{ fontWeight: 700, marginBottom: '0.4rem', color: 'var(--ink)' }}>{m.name[lang]}</div>
+                <img
+                  src={`${base}bottle/${m.id}/${sample.id}.png`}
+                  alt={`${sample.label[lang]} processed with ${m.name[lang]}`}
+                  loading="lazy"
+                  style={{ width: '100%', height: 220, objectFit: 'contain', background: 'var(--ink)', display: 'block' }}
+                />
+                <div className="code-val" style={{ fontSize: '0.85rem', marginTop: '0.5rem', color: 'var(--ink)' }}>
+                  est {res.est.toFixed(1)}% | err {res.err > 0 ? '+' : ''}
+                  {res.err.toFixed(1)} | IoU {res.iou.toFixed(2)}
+                </div>
+                <p style={{ fontSize: '0.86rem', margin: '0.45rem 0 0', color: 'var(--ink)' }}>
+                  {m.explain[lang]}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="handrail" aria-hidden="true">
+        <span className="handrail-bar" />
+        <span className="handrail-bar" />
+        <span className="handrail-bar" />
       </div>
 
-      {/* HOW THE SELECTED ALGORITHM WORKS */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-          gap: '1.25rem',
-          marginBottom: '1.75rem',
-        }}
-      >
-        <div className="card">
-          <div className="eyebrow">Selected Method · {method.file}</div>
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>{method.name}</h3>
-          <p style={{ margin: '0 0 0.75rem' }}>{method.how}</p>
-          <div
-            style={{
-              padding: '0.75rem',
-              borderRadius: 10,
-              background: 'rgba(56, 189, 248, 0.08)',
-              border: '1px solid rgba(56, 189, 248, 0.22)',
-              fontSize: '0.88rem',
-            }}
-          >
-            <strong>Key Finding:</strong> {method.finding}
-          </div>
-        </div>
+      {/* 3. THE FACTORY QUESTION */}
+      <section style={{ backgroundColor: 'var(--pool)', color: 'var(--tile)', padding: '2.5rem 1.25rem' }} className="on-dark">
+        <div style={{ maxWidth: 1220, margin: '0 auto' }}>
+          <h2 style={{ fontSize: '1.85rem', color: 'var(--tile)', marginBottom: '0.5rem' }}>
+            {t.factoryHeading}
+          </h2>
+          <p style={{ color: 'var(--tile)' }}>{t.factoryBody}</p>
 
-        <div className="card">
-          <div className="eyebrow">Fill & Volume Math</div>
-          <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>From Pixels to Percentage</h3>
-          <p style={{ margin: '0 0 0.75rem', fontSize: '0.9rem' }}>
-            After localizing each bottle, vertical strips vote on the strongest air-to-liquid
-            boundary and combine into a horizontal meniscus estimate:
-          </p>
-          <pre
-            style={{
-              background: '#050811',
-              padding: '0.8rem',
-              borderRadius: 10,
-              border: '1px solid var(--border)',
-              overflowX: 'auto',
-              fontSize: '0.8rem',
-              color: '#7dd3fc',
-              margin: 0,
-            }}
-          >
-{`fill (%) = 100 × (box_bottom − liquid_y) / box_height
-volume   ≈ Σ π · (silhouette_width(y) / 2)² · Δy`}
-          </pre>
-        </div>
-      </div>
+          <div style={{ border: '2px solid var(--mint)', backgroundColor: 'var(--ink)', padding: '1.25rem', maxWidth: 740, marginBottom: '1.25rem' }}>
+            <label htmlFor="tol-slider" style={{ display: 'block', fontWeight: 700, marginBottom: '0.5rem' }}>
+              {t.toleranceLabel} <span className="code-val" style={{ color: 'var(--butter)' }}>+/- {tolerance} pp</span>
+            </label>
+            <input
+              id="tol-slider"
+              type="range"
+              min="2"
+              max="35"
+              value={tolerance}
+              onChange={(e) => setTolerance(Number(e.target.value))}
+              style={{ width: '100%' }}
+            />
+            <div style={{ marginTop: '0.75rem', fontSize: '1.15rem', fontWeight: 700, color: 'var(--butter)' }}>
+              {t.rejectedStat(rejectedCount, ENSEMBLE_ABS_ERRORS.length)} (
+              {Math.round((rejectedCount / ENSEMBLE_ABS_ERRORS.length) * 100)}%)
+            </div>
 
-      {/* REAL BENCHMARK RESULTS TABLE */}
-      <div className="card">
-        <div className="section-header" style={{ marginBottom: '1rem' }}>
-          <div>
-            <div className="eyebrow">Thesis Evaluation · 36 Photos / 65 Annotated Bottles</div>
-            <h2 style={{ fontSize: '1.3rem' }}>Real Benchmark Results (IoU ≥ 0.4)</h2>
+            {/* 44 real bottles visualised as flat Deco bars */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: '0.85rem' }} aria-hidden="true">
+              {ENSEMBLE_ABS_ERRORS.map((err, i) => (
+                <span
+                  key={i}
+                  title={`Bottle #${i + 1}: error ${err} pp`}
+                  style={{
+                    width: 12,
+                    height: 22,
+                    display: 'inline-block',
+                    backgroundColor: err > tolerance ? 'var(--lacquer)' : 'var(--mint)',
+                  }}
+                />
+              ))}
+            </div>
           </div>
-          <span className="pill success">Zero ML Training Required</span>
+
+          <p style={{ color: 'var(--tile)', margin: 0 }}>{t.fixNote}</p>
+        </div>
+      </section>
+
+      {/* 4. REAL BENCHMARK TABLE & SVG CHART */}
+      <section style={{ maxWidth: 1220, margin: '0 auto', padding: '2.5rem 1.25rem 3.5rem' }}>
+        <h2 style={{ fontSize: '1.85rem', color: 'var(--pool)', marginBottom: '0.5rem' }}>
+          {t.resultsHeading}
+        </h2>
+        <p>{t.resultsCaveat}</p>
+
+        <p style={{ marginBottom: '0.4rem', fontWeight: 700 }}>{t.formulaNote}</p>
+        <pre
+          className="code-val"
+          style={{
+            background: 'var(--ink)',
+            color: 'var(--tile)',
+            padding: '0.85rem 1rem',
+            margin: '0 0 1.5rem',
+            overflowX: 'auto',
+            maxWidth: 680,
+          }}
+        >
+          fill (%) = 100 * (bottom - liquid) / height
+        </pre>
+
+        {/* Redrawn SVG comparison chart from sazetak.csv */}
+        <div style={{ border: '2px solid var(--ink)', padding: '1rem', marginBottom: '1.5rem', background: '#fff' }}>
+          <div style={{ fontWeight: 700, marginBottom: '0.75rem' }}>{t.chartTitle}</div>
+          <svg viewBox="0 0 680 190" style={{ width: '100%', maxWidth: 680, height: 'auto', display: 'block' }} role="img" aria-label={t.chartTitle}>
+            {BOTTLE_SUMMARY.map((m, idx) => {
+              const y = 16 + idx * 42;
+              const foundW = (m.found / 65) * 260;
+              const errW = (m.mae / 25) * 180;
+              return (
+                <g key={m.id}>
+                  <text x="0" y={y + 16} fill="#10201F" fontSize="14" fontFamily="Alegreya Sans, serif" fontWeight="700">
+                    {m.name[lang]}
+                  </text>
+                  <rect x="145" y={y} width={foundW} height="22" fill="#0C4A4E" />
+                  <text x={152 + foundW} y={y + 16} fill="#10201F" fontSize="13" fontFamily="Courier Prime, monospace">
+                    {m.found}/65
+                  </text>
+                  <rect x="465" y={y} width={errW} height="22" fill="#A82C20" />
+                  <text x={472 + errW} y={y + 16} fill="#10201F" fontSize="13" fontFamily="Courier Prime, monospace">
+                    {m.mae.toFixed(1)} pp
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
         </div>
 
         <div className="data-table-wrap">
@@ -468,41 +393,30 @@ volume   ≈ Σ π · (silhouette_width(y) / 2)² · Δy`}
             <thead>
               <tr>
                 <th>Method</th>
-                <th>Matched / 65</th>
+                <th>Found / 65</th>
                 <th>Precision</th>
                 <th>Recall</th>
                 <th>Mean IoU</th>
-                <th>MAE (pp)</th>
-                <th>RMSE (pp)</th>
-                <th>Time / Image</th>
+                <th>Mean error (pp)</th>
+                <th>Time / photo</th>
               </tr>
             </thead>
             <tbody>
-              {Object.entries(METHODS).map(([k, m]) => (
-                <tr
-                  key={k}
-                  onClick={() => setMethodKey(k)}
-                  style={{
-                    cursor: 'pointer',
-                    background: methodKey === k ? 'rgba(56, 189, 248, 0.12)' : 'transparent',
-                  }}
-                >
-                  <td>
-                    <strong style={{ color: m.color }}>{m.name}</strong>
-                  </td>
-                  <td className="mono">{m.matched === 39 ? <strong>39</strong> : m.matched}</td>
-                  <td className="mono">{m.precision === 0.696 ? <strong>0.696</strong> : m.precision.toFixed(3)}</td>
-                  <td className="mono">{m.recall === 0.6 ? <strong>0.600</strong> : m.recall.toFixed(3)}</td>
-                  <td className="mono">{m.iou.toFixed(3)}</td>
-                  <td className="mono">{m.mae === 14.53 ? <strong>14.53</strong> : m.mae.toFixed(2)}</td>
-                  <td className="mono">{m.rmse === 19.29 ? <strong>19.29</strong> : m.rmse.toFixed(2)}</td>
-                  <td className="mono">{m.time === 0.249 ? <strong>0.249s</strong> : `${m.time.toFixed(3)}s`}</td>
+              {BOTTLE_SUMMARY.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.name[lang]}</td>
+                  <td className="code-val">{m.found}</td>
+                  <td className="code-val">{m.precision.toFixed(3)}</td>
+                  <td className="code-val">{m.recall.toFixed(3)}</td>
+                  <td className="code-val">{m.iou.toFixed(3)}</td>
+                  <td className="code-val">{m.mae.toFixed(2)}</td>
+                  <td className="code-val">{m.time.toFixed(2)} s</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

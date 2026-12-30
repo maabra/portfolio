@@ -1,96 +1,219 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bug, Car, Compass, Pause, Play, ShieldAlert, Terminal, Zap } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext.jsx';
 
-const SYSTEMS = [
-  {
-    id: 'vehicle',
-    hierarchyName: 'PlayerVehicle (RaycastCarController)',
-    icon: Car,
-    script: 'Assets/Scripts/Vehicle/RaycastCarController.cs',
-    title: 'GTA IV-Inspired Raycast Suspension & Tire Slip',
-    summary:
-      'Custom 4-wheel raycast suspension with spring/damper forces, lateral tire-slip curves, weight-transfer body roll, and bottom-out depenetration — giving heavy, playful arcade handling.',
-    deepDive:
-      'Instead of relying on rigid WheelColliders, every wheel casts a ground ray each FixedUpdate, computes compression velocity for the damper (fixing an early inverted damper sign bug that caused oscillation launches!), and balances forward traction against drift slip.',
-  },
-  {
-    id: 'roadgraph',
-    hierarchyName: 'CoastalRoadGraph (DynamicWorldEvents)',
-    icon: Compass,
-    script: 'Assets/Scripts/World/DynamicWorldEventsDirector.cs',
-    title: 'Graph-Driven District Event Loops (47 Nodes / 51 Segments)',
-    summary:
-      'All 10 district event loops derive directly from CoastalRoadGraph.asset cycles via ApplyGraphLoops(), with authored rects as fallback and 2.6m overhead clearance validation.',
-    deepDive:
-      'During validation, Italia Riviera sample i=157 triggered a false reject under the 2.76m I3_Borgo_HillLoop_3 underpass because the ray origin had a +0.4m offset (effective gate 3.0m). Lowering ray origin to sp + 0.05f restored true 2.6m headroom — 10/10 loops validated with 0 invalid samples.',
-  },
-  {
-    id: 'pursuit',
-    hierarchyName: 'PursuitDirector (HarborBay HidingSpot)',
-    icon: ShieldAlert,
-    script: 'Assets/Scripts/Pursuit/PursuitHidingSpot.cs',
-    title: 'Police Heat State Machine & Line-of-Sight Hiding',
-    summary:
-      'Dynamic police escalation (Patrol → Chase → Search → Escape) paired with authored PursuitHidingSpot volumes like Harbor Bay that accelerate cooldown when sightlines break.',
-    deepDive:
-      'Police units transition cleanly between direct pursuit and last-known-position search cones. Pulling into a hiding spot cuts engine signature and drains heat once patrol cones sweep past.',
-  },
-  {
-    id: 'integrity',
-    hierarchyName: 'RaceDirector + PowerUpService',
-    icon: Zap,
-    script: 'Assets/Scripts/Events/PowerUpService.cs',
-    title: 'Race Events, Power-Ups & Scene GUID Forensics',
-    summary:
-      'Coordinates branch races, optional power-up pickups, and clean scene wiring — verified with automated Play-Mode smoke tests achieving 0 console warnings across 30 scenes/prefabs.',
-    deepDive:
-      'A classic Unity refactoring trap left 2 orphaned script GUIDs pointing at enum/comment stubs (PowerUpSystem.cs & PursuitWorldFeatures.cs), silently breaking FindAnyObjectByType<PowerUpService>() at runtime. Re-pointing the 3 GUIDs + migrating 44× CS0618 APIs brought Play Mode to 0 warnings.',
-  },
+const DEFAULT_HANDLING = `name = Picnic Panorama
+mass = 1400
+engineForce = 9500
+topSpeed = 50
+driveLayout = RWD
+brakeForce = 13000
+brakeBias = 0.58
+handbrakeGripMult = 0.34
+maxSteerAngle = 31
+steerResponse = 4.2
+springRate = 34300
+damperRate = 4500
+suspensionTravel = 0.40
+bumpStopRate = 994000
+restLength = 0.50
+frontGrip = 1.74
+rearGrip = 1.62`;
+
+function parseHandling(text) {
+  const out = {};
+  text.split('\n').forEach((line) => {
+    const idx = line.indexOf('=');
+    if (idx === -1) return;
+    const k = line.slice(0, idx).trim();
+    const v = line.slice(idx + 1).trim();
+    const num = Number(v);
+    out[k] = Number.isNaN(num) ? v : num;
+  });
+  return out;
+}
+
+/**
+ * Pure port of RivalTacticSelector.Select from ArchRivalSystem.cs
+ */
+function selectRivalTactic({ distance, shortcutsUsed, overtakeSide, recovering, branchNearby, powerUpReady, aggression }) {
+  if (recovering) {
+    return {
+      tactic: 'HoldRacingLine',
+      reason: 'Recovery guard active: rival never attacks while either car is recovering.',
+    };
+  }
+  const scores = {
+    HoldRacingLine: 25,
+    PressureFromBehind: distance <= 16 ? 55 + (16 - distance) * 1.8 + aggression * 10 : 10,
+    DefendKnownShortcut: shortcutsUsed >= 2 ? 48 + shortcutsUsed * 12 : 8,
+    ContestBranchGate: branchNearby ? 64 + aggression * 12 : 5,
+    UseLegalPowerUp: powerUpReady && distance <= 22 ? 60 + aggression * 8 : 0,
+  };
+  const best = Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+  const reasons = {
+    HoldRacingLine: `Gap ${distance}m with no opening: holding clean racing line.`,
+    PressureFromBehind: `Within ${distance}m: applying fair draft pressure (watching ${overtakeSide} overtake habit).`,
+    DefendKnownShortcut: `Player used shortcuts ${shortcutsUsed} times: defending known shortcut entry.`,
+    ContestBranchGate: 'Approaching branch junction: contesting branch gate cleanly.',
+    UseLegalPowerUp: `Within ${distance}m with pickup ready: deploying legal power-up.`,
+  };
+  return { tactic: best, reason: reasons[best] };
+}
+
+const BUILDINGS = [
+  { x: 140, y: 75, w: 95, h: 70 },
+  { x: 315, y: 120, w: 105, h: 75 },
 ];
 
+function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+  const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
+    (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+  return (
+    ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
+    ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy)
+  );
+}
+
+function hasLineOfSight(ax, ay, bx, by) {
+  for (const r of BUILDINGS) {
+    const edges = [
+      [r.x, r.y, r.x + r.w, r.y],
+      [r.x + r.w, r.y, r.x + r.w, r.y + r.h],
+      [r.x + r.w, r.y + r.h, r.x, r.y + r.h],
+      [r.x, r.y + r.h, r.x, r.y],
+    ];
+    for (const [cx, cy, dx, dy] of edges) {
+      if (segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy)) return false;
+    }
+  }
+  return true;
+}
+
+const COPY = {
+  en: {
+    back: 'Back to the pool',
+    title: 'Honkatsu Revolo',
+    lead: 'A driving game I am making in Unity and C# (private repository). The window below is a copy of the editor, and the four systems in the Hierarchy calculate from the real formulas in the project.',
+    clipsLabel: 'Gameplay clip:',
+    dropCar: 'Drop car from 0.6 m',
+    damperBug: 'Put minus sign bug back on damper',
+    applyF5: 'Apply handling.txt (F5)',
+    swapGrip: 'Swap frontGrip and rearGrip',
+    dragHint: 'Drag the yellow player car behind a grey building to break police sight lines (5 s LosingSight, 8 s Cooldown).',
+  },
+  hr: {
+    back: 'Natrag na bazen',
+    title: 'Honkatsu Revolo',
+    lead: 'Igra vožnje koju radim u Unityju i C#-u (privatni repozitorij). Prozor ispod je kopija editora, a četiri sustava u hijerarhiji računaju po stvarnim formulama iz projekta.',
+    clipsLabel: 'Snimka igre:',
+    dropCar: 'Pusti auto s 0,6 m',
+    damperBug: 'Vrati grešku s minusom na amortizer',
+    applyF5: 'Primijeni handling.txt (F5)',
+    swapGrip: 'Zamijeni frontGrip i rearGrip',
+    dragHint: 'Povuci žuti auto iza sive zgrade da prekineš policijsku liniju pogleda (5 s LosingSight, 8 s Cooldown).',
+  },
+};
+
 export default function CarThingProject({ onNavigate }) {
-  const [selectedId, setSelectedId] = useState('vehicle');
-  const [isPlaying, setIsPlaying] = useState(true);
+  const { lang } = useLanguage();
+  const t = COPY[lang];
+  const base = import.meta.env.BASE_URL;
 
-  // Live Inspector parameters
-  const [springStiffness, setSpringStiffness] = useState(32000);
-  const [damperStrength, setDamperStrength] = useState(4200);
-  const [tireGrip, setTireGrip] = useState(0.72);
-  const [steerInput, setSteerInput] = useState(0.45);
-  const [rayOriginOffset, setRayOriginOffset] = useState(0.05);
-  const [heatLevel, setHeatLevel] = useState(2);
-  const [inHidingSpot, setInHidingSpot] = useState(false);
+  const [selected, setSelected] = useState('suspension');
+  const [viewMode, setViewMode] = useState('scene'); // 'scene' | 'game'
+  const [mobilePane, setMobilePane] = useState('scene'); // 'hierarchy' | 'scene' | 'inspector'
+  const [clip, setClip] = useState('chase');
+  const [playing, setPlaying] = useState(true);
 
-  const [consoleLogs, setConsoleLogs] = useState([
-    '[Info] Unity 6000.7.0f1 · CoastalDistrict.unity loaded',
-    '[Info] P3-A2b: 10/10 graph loops validated (47 nodes / 51 segments, invalid=0)',
-    '[Info] P7-F: PowerUpService resolved · PursuitHidingSpot count = 1 · 0 warnings',
+  // 1. Suspension state (SuspensionModel.cs)
+  const [springRate, setSpringRate] = useState(34300);
+  const [damperRate, setDamperRate] = useState(4500);
+  const [damperBug, setDamperBug] = useState(false);
+  const suspRef = useRef({ y: 0.45, vy: 0, force: 0 });
+
+  // 2. Handling text state
+  const [handlingText, setHandlingText] = useState(DEFAULT_HANDLING);
+  const [appliedHandling, setAppliedHandling] = useState(() => parseHandling(DEFAULT_HANDLING));
+
+  // 3. Pursuit state (PursuitDirector.cs)
+  const [playerPos, setPlayerPos] = useState({ x: 90, y: 170 });
+  const [heat, setHeat] = useState(2);
+  const [chaseSeconds, setChaseSeconds] = useState(45);
+  const [lostSeconds, setLostSeconds] = useState(0);
+  const [draggingCar, setDraggingCar] = useState(false);
+
+  // 4. ArchRival state (ArchRivalSystem.cs)
+  const [rivalCfg, setRivalCfg] = useState({
+    distance: 14,
+    shortcutsUsed: 1,
+    overtakeSide: 'left',
+    recovering: false,
+    branchNearby: false,
+    powerUpReady: false,
+    aggression: 0.5,
+  });
+
+  const [logs, setLogs] = useState([
+    '[Info] Honkatsu Revolo · Picnic Panorama loaded from handling.txt',
+    '[Info] Select any system in Hierarchy or press Play for Game view.',
   ]);
-
   const canvasRef = useRef(null);
-  const activeSystem = SYSTEMS.find((s) => s.id === selectedId) || SYSTEMS[0];
+  const videoRef = useRef(null);
 
-  const pushLog = (msg) => {
-    setConsoleLogs((prev) => [msg, ...prev].slice(0, 8));
-  };
+  const pushLog = (line) => setLogs((prev) => [line, ...prev].slice(0, 7));
+
+  const rivalResult = selectRivalTactic(rivalCfg);
 
   useEffect(() => {
+    if (selected === 'rivals') {
+      pushLog(`[ArchRival] ${rivalResult.tactic} -> ${rivalResult.reason}`);
+    }
+  }, [selected, rivalResult.tactic, rivalResult.reason]);
+
+  // Pursuit state timer (5s LosingSight, 8s Cooldown)
+  const copPos = { x: 470, y: 70 };
+  const canSee = hasLineOfSight(copPos.x, copPos.y, playerPos.x, playerPos.y);
+
+  useEffect(() => {
+    if (selected !== 'pursuit' || !playing) return;
+    const id = setInterval(() => {
+      setLostSeconds((s) => (canSee ? 0 : Math.min(14, s + 0.5)));
+    }, 500);
+    return () => clearInterval(id);
+  }, [selected, playing, canSee]);
+
+  const pursuitState = canSee
+    ? 'Pursuing'
+    : lostSeconds < 5
+    ? `LosingSight (${(5 - lostSeconds).toFixed(1)}s)`
+    : lostSeconds < 13
+    ? `Cooldown (${(13 - lostSeconds).toFixed(1)}s)`
+    : 'Escaped';
+
+  const xpReward = Math.round(
+    120 * Math.pow(heat, 1.5) * (1 + Math.min(1.5, Math.max(0, chaseSeconds) * 0.015))
+  );
+  const cashReward = Math.max(150, Math.floor(xpReward / 2));
+
+  // Scene Canvas loop for Suspension & Handling
+  useEffect(() => {
+    if (viewMode !== 'scene' || (selected !== 'suspension' && selected !== 'handling')) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     let animId = 0;
+    let last = performance.now();
 
     const draw = (now) => {
       animId = requestAnimationFrame(draw);
-      const t = isPlaying ? now * 0.001 : 2.1;
+      const dt = Math.min((now - last) / 1000, 0.033);
+      last = now;
       const w = canvas.width;
       const h = canvas.height;
 
-      // Unity Scene Grid background
-      ctx.fillStyle = '#1e242b';
+      ctx.fillStyle = '#232629';
       ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 1;
       for (let x = 0; x < w; x += 28) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -104,479 +227,530 @@ export default function CarThingProject({ onNavigate }) {
         ctx.stroke();
       }
 
-      if (selectedId === 'vehicle') {
-        // Live GTA IV Raycast suspension & body-roll visualizer
-        const groundY = h - 55;
-        ctx.strokeStyle = '#64748b';
+      if (selected === 'suspension') {
+        const st = suspRef.current;
+        const rest = 0.5;
+        const travel = 0.4;
+        const mass = 350; // per corner (1400 / 4)
+        if (playing) {
+          const compression = Math.max(0, rest - st.y);
+          const compVel = -st.vy;
+          const spring = springRate * compression;
+          const damper = (damperBug ? -1 : 1) * damperRate * compVel;
+          const bumpStart = travel * 0.75;
+          const over = compression - bumpStart;
+          let bump = over > 0 ? 994000 * over * over : 0;
+          if (compVel < 0) bump *= 0.3;
+          const force = Math.max(0, spring + damper + bump);
+          const acc = force / mass - 9.81;
+          st.vy += acc * dt;
+          st.y += st.vy * dt;
+          if (st.y < 0.08) {
+            st.y = 0.08;
+            st.vy = Math.abs(st.vy) * 0.3;
+          }
+          if (st.y > 1.8) {
+            st.y = 1.8;
+            st.vy = -0.2;
+          }
+          st.force = force;
+        }
+
+        const groundY = h - 44;
+        ctx.strokeStyle = '#9ca3af';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(20, groundY);
-        ctx.lineTo(w - 20, groundY);
+        ctx.moveTo(30, groundY);
+        ctx.lineTo(w - 30, groundY);
         ctx.stroke();
 
-        const bump = Math.sin(t * 4.2) * (1 - damperStrength / 8000) * 18;
-        const roll = steerInput * (1.2 - tireGrip * 0.5) * 0.24;
-        const rideH = 44 + (springStiffness - 20000) / 1400 + bump;
-
-        ctx.save();
-        ctx.translate(w / 2, groundY - rideH);
-        ctx.rotate(roll);
-
-        // Car chassis
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.roundRect(-85, -36, 170, 38, 10);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.roundRect(-48, -64, 96, 30, 8);
-        ctx.fill();
-
-        // Raycast suspension lasers
-        [-58, 58].forEach((wx) => {
-          ctx.strokeStyle = '#22c55e';
-          ctx.lineWidth = 2.5;
+        const carY = groundY - st.y * 130;
+        // 4 raycast springs
+        [-70, -25, 25, 70].forEach((ox) => {
+          ctx.strokeStyle = damperBug ? '#ef4444' : '#86cfae';
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.moveTo(wx, 2);
-          ctx.lineTo(wx, rideH);
-          ctx.stroke();
-
-          // Wheel
-          ctx.fillStyle = '#111827';
-          ctx.beginPath();
-          ctx.arc(wx, rideH - 16, 16, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#94a3b8';
+          ctx.moveTo(w / 2 + ox, carY);
+          ctx.lineTo(w / 2 + ox, groundY);
           ctx.stroke();
         });
 
-        // Slip vector arrow
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(0, -18);
-        ctx.lineTo(steerInput * 110 * (1.2 - tireGrip), -18);
-        ctx.stroke();
-        ctx.restore();
+        // Champagne car body
+        ctx.fillStyle = '#e2d7be';
+        ctx.fillRect(w / 2 - 90, carY - 34, 180, 34);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(w / 2 - 48, carY - 60, 96, 26);
 
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '12px JetBrains Mono, monospace';
+        ctx.fillStyle = '#e5e7eb';
+        ctx.font = '12px Courier Prime, monospace';
         ctx.fillText(
-          `Body Roll: ${(roll * 57.3).toFixed(1)}°  |  Slip Factor: ${(1 - tireGrip).toFixed(2)}  |  Rays: 4/4 Grounded`,
+          `height: ${st.y.toFixed(2)} m | corner force: ${Math.round(st.force)} N | damper sign: ${damperBug ? '-1 (LAUNCH BUG)' : '+1 (stable)'}`,
           14,
           24
         );
-      } else if (selectedId === 'roadgraph') {
-        // CoastalRoadGraph loop + underpass headroom ray visualization
-        const cx = w * 0.42;
-        const cy = h * 0.54;
-        const rx = 125;
-        const ry = 76;
+      } else if (selected === 'handling') {
+        // Top-down bend showing understeer vs oversteer based on frontGrip vs rearGrip
+        const fg = Number(appliedHandling.frontGrip) || 1.74;
+        const rg = Number(appliedHandling.rearGrip) || 1.62;
+        const balance = fg - rg; // positive = oversteer, negative = understeer
+        const tSec = (now * 0.0007) % 1;
 
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 4;
+        // Road arc
+        ctx.strokeStyle = '#4b5563';
+        ctx.lineWidth = 64;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.arc(w * 0.5, h + 50, 210, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
 
-        // Graph nodes
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          const nx = cx + Math.cos(a) * rx;
-          const ny = cy + Math.sin(a) * ry;
-          ctx.fillStyle = i === 3 ? '#f59e0b' : '#e2e8f0';
-          ctx.beginPath();
-          ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Moving AI traffic marker
-        const carAng = t * 1.1;
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.arc(cx + Math.cos(carAng) * rx, cy + Math.sin(carAng) * ry, 7, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Underpass headroom diagram on right
-        const ux = w - 125;
-        const effectiveGate = 2.6 + rayOriginOffset;
-        const passes = effectiveGate <= 2.76;
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(ux - 45, 70, 90, 22);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '10px JetBrains Mono, monospace';
-        ctx.fillText('Underpass 2.76m', ux - 44, 64);
-
-        ctx.strokeStyle = passes ? '#22c55e' : '#ef4444';
+        // Tyre marks
+        ctx.strokeStyle = balance > 0.05 ? '#f2c53d' : '#86cfae';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(ux, h - 42 - rayOriginOffset * 40);
-        ctx.lineTo(ux, h - 42 - effectiveGate * 48);
+        for (let i = 0; i <= 36; i++) {
+          const p = i / 36;
+          const ang = Math.PI * (1.18 + p * 0.64);
+          const driftR = 210 + (balance < 0 ? Math.abs(balance) * 48 * p : -balance * 24 * Math.sin(p * Math.PI));
+          const px = w * 0.5 + Math.cos(ang) * driftR;
+          const py = h + 50 + Math.sin(ang) * driftR;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
         ctx.stroke();
 
-        ctx.fillStyle = passes ? '#22c55e' : '#ef4444';
-        ctx.fillText(
-          `Gate: ${effectiveGate.toFixed(2)}m (${passes ? 'VALID' : 'FALSE REJECT'})`,
-          ux - 65,
-          h - 18
-        );
-      } else if (selectedId === 'pursuit') {
-        // Police chase / hiding spot sight cone
-        const hideX = w * 0.74;
-        const hideY = h * 0.56;
-        ctx.fillStyle = inHidingSpot ? 'rgba(16, 185, 129, 0.28)' : 'rgba(56, 189, 248, 0.14)';
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(hideX, hideY, 44, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#6ee7b7';
-        ctx.font = '11px JetBrains Mono, monospace';
-        ctx.fillText('Harbor Bay HidingSpot', hideX - 68, hideY - 52);
+        const ang = Math.PI * (1.18 + tSec * 0.64);
+        const driftR = 210 + (balance < 0 ? Math.abs(balance) * 48 * tSec : -balance * 24 * Math.sin(tSec * Math.PI));
+        const cx = w * 0.5 + Math.cos(ang) * driftR;
+        const cy = h + 50 + Math.sin(ang) * driftR;
+        const slipAngle = balance * 0.55;
 
-        // Player dot
-        const px = inHidingSpot ? hideX : w * 0.35 + Math.sin(t * 1.4) * 50;
-        const py = inHidingSpot ? hideY : h * 0.56 + Math.cos(t * 1.1) * 35;
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(px, py, 8, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang + Math.PI / 2 + slipAngle);
+        ctx.fillStyle = '#e2d7be';
+        ctx.fillRect(-12, -22, 24, 44);
+        ctx.restore();
 
-        // Police unit + sweep cone
-        const copX = w * 0.28 + Math.cos(t * 0.9) * 35;
-        const copY = h * 0.32;
-        const sweep = Math.atan2(py - copY, px - copX) + (inHidingSpot ? Math.sin(t * 2.2) * 0.9 : 0);
-        ctx.fillStyle = inHidingSpot ? 'rgba(245, 158, 11, 0.22)' : 'rgba(239, 68, 68, 0.28)';
-        ctx.beginPath();
-        ctx.moveTo(copX, copY);
-        ctx.arc(copX, copY, 130, sweep - 0.32, sweep + 0.32);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = Math.sin(t * 12) > 0 ? '#ef4444' : '#3b82f6';
-        ctx.beginPath();
-        ctx.arc(copX, copY, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        const state = inHidingSpot ? 'SEARCH / COOLDOWN' : heatLevel >= 3 ? 'INTERCEPTOR CHASE' : 'ACTIVE CHASE';
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '12px JetBrains Mono, monospace';
-        ctx.fillText(`Pursuit State: ${state}  |  Heat ★${heatLevel}`, 14, 24);
-      } else {
-        // Scene integrity & PowerUpService graph
-        const nodes = [
-          { x: 110, y: 120, label: 'RaceDirector', ok: true },
-          { x: 310, y: 80, label: 'PowerUpService', ok: true },
-          { x: 310, y: 185, label: 'PursuitHidingSpot', ok: true },
-          { x: 510, y: 130, label: 'CoastalDistrict.unity', ok: true },
-        ];
-        ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 2;
-        [
-          [0, 1],
-          [0, 2],
-          [1, 3],
-          [2, 3],
-        ].forEach(([a, b]) => {
-          ctx.beginPath();
-          ctx.moveTo(nodes[a].x, nodes[a].y);
-          ctx.lineTo(nodes[b].x, nodes[b].y);
-          ctx.stroke();
-        });
-        nodes.forEach((n) => {
-          ctx.fillStyle = '#0f172a';
-          ctx.strokeStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.roundRect(n.x - 68, n.y - 20, 136, 40, 8);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#f1f5f9';
-          ctx.font = '11px JetBrains Mono, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(n.label, n.x, n.y + 4);
-        });
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#6ee7b7';
-        ctx.fillText('30/30 Scenes & Prefabs Audited · 0 Orphaned GUIDs · 0 CS0618 Warnings', 14, 24);
+        const label =
+          balance > 0.04
+            ? `Oversteer (frontGrip ${fg} > rearGrip ${rg}): tail steps out`
+            : balance < -0.04
+            ? `Understeer (frontGrip ${fg} < rearGrip ${rg}): pushes wide`
+            : `Neutral balance (frontGrip ${fg}, rearGrip ${rg})`;
+        ctx.fillStyle = '#f2c53d';
+        ctx.font = '12px Courier Prime, monospace';
+        ctx.fillText(label, 14, 24);
       }
     };
 
     animId = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animId);
-  }, [selectedId, isPlaying, springStiffness, damperStrength, tireGrip, steerInput, rayOriginOffset, heatLevel, inHidingSpot]);
+  }, [viewMode, selected, playing, springRate, damperRate, damperBug, appliedHandling]);
+
+  const handlePursuitPointer = (e) => {
+    if (!draggingCar) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(20, Math.min(540, ((e.clientX - rect.left) / rect.width) * 560));
+    const y = Math.max(20, Math.min(240, ((e.clientY - rect.top) / rect.height) * 260));
+    setPlayerPos({ x, y });
+  };
 
   return (
-    <div className="container">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        <button className="btn btn-sm" onClick={() => onNavigate('#/')}>
-          <ArrowLeft size={14} /> Home
-        </button>
-        <span className="pill">Project 02 · Unity 6 & C# (Private Repo)</span>
+    <div style={{ backgroundColor: 'var(--butter)', color: 'var(--ink)', minHeight: '100vh' }}>
+      {/* Garage header */}
+      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '1.5rem 1.25rem 1.25rem' }}>
+        <div style={{ marginBottom: '0.85rem' }}>
+          <button
+            type="button"
+            onClick={() => onNavigate('#/')}
+            style={{ background: 'var(--ink)', color: 'var(--tile)', border: '2px solid var(--ink)', padding: '0.35rem 0.8rem', fontWeight: 700 }}
+          >
+            {t.back}
+          </button>
+        </div>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4.5vw, 3.4rem)', color: 'var(--ink)' }}>
+          {t.title}
+        </h1>
+        <p style={{ marginTop: '0.45rem', marginBottom: 0 }}>{t.lead}</p>
       </div>
 
-      <div className="section-header">
-        <div>
-          <div className="eyebrow">Interactive Unity Editor Replica</div>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 3.6vw, 2.75rem)' }}>Car-Thing</h1>
-          <p style={{ maxWidth: 740, marginTop: '0.5rem' }}>
-            An expansive open-world driving game built in Unity 6 & C#. Click systems in the{' '}
-            <strong>Hierarchy</strong> below and tune live serialized fields in the{' '}
-            <strong>Inspector</strong> to see how the underlying gameplay systems work.
-          </p>
-        </div>
-      </div>
+      {/* UNITY EDITOR COPY ON THE GARAGE WORKBENCH */}
+      <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 1.25rem 3rem' }}>
+        <div className="unity-window">
+          {/* Toolbar */}
+          <div className="unity-topbar">
+            <div className="code-val" style={{ fontSize: '0.8rem' }}>
+              Editor · Honkatsu Revolo · CoastalDistrict.unity
+            </div>
+            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`unity-btn ${viewMode === 'game' ? 'active' : ''}`}
+                onClick={() => {
+                  setViewMode((m) => (m === 'game' ? 'scene' : 'game'));
+                  setPlaying(true);
+                  pushLog(viewMode === 'game' ? '[Editor] Returned to Scene view' : '[Editor] Play Mode: playing gameplay capture');
+                }}
+              >
+                {viewMode === 'game' ? 'Stop Play' : 'Play (Game View)'}
+              </button>
+              <button
+                type="button"
+                className="unity-btn"
+                onClick={() => setPlaying((p) => !p)}
+              >
+                {playing ? 'Pause' : 'Resume'}
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '0.3rem' }}>
+              {['hierarchy', 'scene', 'inspector'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  className={`unity-btn ${mobilePane === tab ? 'active' : ''}`}
+                  onClick={() => setMobilePane(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      {/* UNITY EDITOR REPLICA WINDOW */}
-      <div className="unity-window" style={{ marginBottom: '1.75rem' }}>
-        <div className="unity-topbar">
-          <div className="mono" style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
-            Unity 6000.7.0f1 — Car-Thing · CoastalDistrict.unity
-          </div>
-          <div className="unity-play-controls">
-            <button
-              className={`unity-btn ${isPlaying ? 'active' : ''}`}
-              onClick={() => {
-                setIsPlaying((p) => !p);
-                pushLog(isPlaying ? '[Editor] Exited Play Mode' : '[Editor] Entered Play Mode — 0 warnings');
-              }}
-            >
-              {isPlaying ? <Pause size={13} /> : <Play size={13} />}
-              {isPlaying ? 'Playing' : 'Play'}
-            </button>
-            <button
-              className="unity-btn"
-              onClick={() =>
-                pushLog('[SmokeTest] CoastalDistrict: 0 null components, 10/10 graph loops OK')
-              }
-            >
-              <Bug size={13} /> Run Smoke Test
-            </button>
-          </div>
-          <div className="mono" style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
-            URP · PC / Standalone
-          </div>
-        </div>
-
-        <div className="unity-layout">
-          {/* LEFT: HIERARCHY */}
-          <div className="unity-pane">
-            <div className="unity-pane-header">Hierarchy</div>
-            <div style={{ padding: '0.45rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-              <div className="mono" style={{ fontSize: '0.72rem', color: '#9ca3af', padding: '0.2rem 0.4rem' }}>
-                ▼ CoastalDistrict.unity
+          <div className="unity-layout">
+            {/* HIERARCHY */}
+            <div className="unity-pane" style={{ padding: '0.5rem' }}>
+              <div className="unity-pane-header" style={{ margin: '-0.5rem -0.5rem 0.5rem' }}>
+                Hierarchy
               </div>
-              {SYSTEMS.map((sys) => {
-                const Icon = sys.icon;
-                const active = sys.id === selectedId;
-                return (
-                  <button
-                    key={sys.id}
-                    onClick={() => {
-                      setSelectedId(sys.id);
-                      pushLog(`[Selection] Inspecting ${sys.script}`);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      padding: '0.45rem 0.55rem',
-                      borderRadius: 5,
-                      border: 'none',
-                      textAlign: 'left',
-                      background: active ? '#2c5d87' : 'transparent',
-                      color: active ? '#fff' : '#d4d4d4',
-                      fontSize: '0.78rem',
-                    }}
-                  >
-                    <Icon size={14} />
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {sys.hierarchyName}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+              {[
+                { id: 'suspension', name: '1. PicnicPanorama (SuspensionModel)' },
+                { id: 'handling', name: '2. handling.txt (TireModel)' },
+                { id: 'pursuit', name: '3. PursuitDirector (Line of Sight)' },
+                { id: 'rivals', name: '4. ArchRivalSystem (Tactics)' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelected(item.id);
+                    setViewMode('scene');
+                    pushLog(`[Hierarchy] Selected ${item.name}`);
+                  }}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '0.45rem 0.55rem',
+                    marginBottom: '0.25rem',
+                    border: 'none',
+                    background: selected === item.id && viewMode === 'scene' ? '#2c5d87' : 'transparent',
+                    color: '#e5e5e5',
+                    fontSize: '0.82rem',
+                  }}
+                >
+                  {item.name}
+                </button>
+              ))}
 
-          {/* CENTER: SCENE / GAME VIEWPORT */}
-          <div className="unity-pane" style={{ background: '#1e242b' }}>
-            <div className="unity-pane-header">
-              <span>Scene / Game View</span>
-              <span className="mono" style={{ color: '#38bdf8' }}>{activeSystem.script}</span>
+              <div className="unity-pane-header" style={{ margin: '0.9rem -0.5rem 0.5rem' }}>
+                Project (Clips)
+              </div>
+              {['chase', 'garage', 'ice'].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    setClip(c);
+                    setViewMode('game');
+                    pushLog(`[Game] Loaded ${c}.mp4`);
+                  }}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '0.35rem 0.55rem',
+                    marginBottom: '0.2rem',
+                    border: 'none',
+                    background: viewMode === 'game' && clip === c ? '#2c5d87' : 'transparent',
+                    color: '#d4d4d4',
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  {c}.mp4
+                </button>
+              ))}
             </div>
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0.5rem' }}>
-              <canvas
-                ref={canvasRef}
-                width={620}
-                height={300}
-                style={{ width: '100%', height: 'auto', borderRadius: 6 }}
-              />
-            </div>
-          </div>
 
-          {/* RIGHT: INSPECTOR */}
-          <div className="unity-pane">
-            <div className="unity-pane-header">Inspector</div>
-            <div style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.8rem' }}>
-              <div className="mono" style={{ color: '#7dd3fc', fontSize: '0.74rem' }}>
-                Component: {activeSystem.hierarchyName}
+            {/* SCENE / GAME VIEW */}
+            <div className="unity-pane" style={{ background: '#232629', padding: '0.6rem' }}>
+              <div className="unity-pane-header" style={{ margin: '-0.6rem -0.6rem 0.6rem', display: 'flex', justifyContent: 'space-between' }}>
+                <span>{viewMode === 'game' ? `Game (${clip}.mp4)` : `Scene (${selected})`}</span>
+                <span className="code-val">960x540</span>
               </div>
 
-              {selectedId === 'vehicle' && (
-                <>
-                  <label>
-                    Spring Stiffness: <span className="mono">{springStiffness} N/m</span>
-                    <input
-                      type="range"
-                      min="18000"
-                      max="48000"
-                      step="1000"
-                      value={springStiffness}
-                      onChange={(e) => setSpringStiffness(Number(e.target.value))}
-                      style={{ width: '100%' }}
-                    />
-                  </label>
-                  <label>
-                    Damper Strength: <span className="mono">{damperStrength} N·s/m</span>
-                    <input
-                      type="range"
-                      min="1200"
-                      max="7500"
-                      step="200"
-                      value={damperStrength}
-                      onChange={(e) => setDamperStrength(Number(e.target.value))}
-                      style={{ width: '100%' }}
-                    />
-                  </label>
-                  <label>
-                    Tire Grip: <span className="mono">{tireGrip.toFixed(2)}</span>
-                    <input
-                      type="range"
-                      min="0.3"
-                      max="1.0"
-                      step="0.02"
-                      value={tireGrip}
-                      onChange={(e) => setTireGrip(Number(e.target.value))}
-                      style={{ width: '100%' }}
-                    />
-                  </label>
-                  <label>
-                    Steer Angle: <span className="mono">{steerInput.toFixed(2)}</span>
-                    <input
-                      type="range"
-                      min="-1"
-                      max="1"
-                      step="0.05"
-                      value={steerInput}
-                      onChange={(e) => setSteerInput(Number(e.target.value))}
-                      style={{ width: '100%' }}
-                    />
-                  </label>
-                </>
-              )}
-
-              {selectedId === 'roadgraph' && (
-                <>
-                  <label>
-                    Clearance Ray Origin Offset: <span className="mono">+{rayOriginOffset.toFixed(2)} m</span>
-                    <input
-                      type="range"
-                      min="0.05"
-                      max="0.45"
-                      step="0.05"
-                      value={rayOriginOffset}
-                      onChange={(e) => setRayOriginOffset(Number(e.target.value))}
-                      style={{ width: '100%' }}
-                    />
-                  </label>
-                  <div style={{ color: '#cbd5e1', lineHeight: 1.5 }}>
-                    Slide to <strong>+0.40m</strong> to reproduce the original Italia Riviera
-                    underpass false-reject bug, then back to <strong>+0.05m</strong> for the fix!
+              {viewMode === 'game' ? (
+                <div>
+                  <video
+                    ref={videoRef}
+                    key={clip}
+                    src={`${base}game/${clip}.mp4`}
+                    poster={`${base}game/${clip}_poster.jpg`}
+                    controls
+                    controlsList="nodownload"
+                    muted
+                    playsInline
+                    preload="none"
+                    style={{ width: '100%', height: 'auto', display: 'block', background: '#000' }}
+                  />
+                  <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.8rem' }}>{t.clipsLabel}</span>
+                    {['chase', 'garage', 'ice'].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`unity-btn ${clip === c ? 'active' : ''}`}
+                        onClick={() => setClip(c)}
+                      >
+                        {c}
+                      </button>
+                    ))}
                   </div>
-                </>
-              )}
-
-              {selectedId === 'pursuit' && (
-                <>
-                  <label>
-                    Heat Level: <span className="mono">★ {heatLevel}</span>
-                    <input
-                      type="range"
-                      min="1"
-                      max="5"
-                      value={heatLevel}
-                      onChange={(e) => setHeatLevel(Number(e.target.value))}
-                      style={{ width: '100%' }}
+                </div>
+              ) : selected === 'suspension' || selected === 'handling' ? (
+                <canvas
+                  ref={canvasRef}
+                  width={560}
+                  height={280}
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+              ) : selected === 'pursuit' ? (
+                <div>
+                  <p style={{ fontSize: '0.8rem', margin: '0 0 0.5rem', color: '#d4d4d4' }}>{t.dragHint}</p>
+                  <svg
+                    viewBox="0 0 560 260"
+                    style={{ width: '100%', height: 'auto', background: '#1a1d20', display: 'block', touchAction: 'none' }}
+                    onPointerMove={handlePursuitPointer}
+                    onPointerUp={() => setDraggingCar(false)}
+                    onPointerLeave={() => setDraggingCar(false)}
+                  >
+                    {BUILDINGS.map((b, i) => (
+                      <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill="#4b5563" stroke="#9ca3af" strokeWidth="2" />
+                    ))}
+                    <line
+                      x1={copPos.x}
+                      y1={copPos.y}
+                      x2={playerPos.x}
+                      y2={playerPos.y}
+                      stroke={canSee ? '#ef4444' : '#6b7280'}
+                      strokeDasharray={canSee ? '' : '6 4'}
+                      strokeWidth="2.5"
                     />
-                  </label>
+                    <circle cx={copPos.x} cy={copPos.y} r="10" fill="#ef4444" />
+                    <text x={copPos.x - 18} y={copPos.y - 16} fill="#fca5a5" fontSize="11" fontFamily="Courier Prime, monospace">
+                      Police
+                    </text>
+                    <g
+                      transform={`translate(${playerPos.x}, ${playerPos.y})`}
+                      style={{ cursor: 'grab' }}
+                      onPointerDown={() => setDraggingCar(true)}
+                    >
+                      <circle r="13" fill="#f2c53d" stroke="#10201f" strokeWidth="2" />
+                      <text x="-14" y="-18" fill="#f2c53d" fontSize="11" fontFamily="Courier Prime, monospace">
+                        You
+                      </text>
+                    </g>
+                    <text x="12" y="22" fill="#e5e7eb" fontSize="12" fontFamily="Courier Prime, monospace">
+                      State: {pursuitState} | Heat: {heat} | Payout: {xpReward} XP / ${cashReward}
+                    </text>
+                  </svg>
+                </div>
+              ) : (
+                <div style={{ padding: '0.75rem', fontSize: '0.86rem' }}>
+                  <div className="code-val" style={{ color: '#f2c53d', marginBottom: '0.5rem' }}>
+                    Selected Tactic: {rivalResult.tactic}
+                  </div>
+                  <div className="code-val" style={{ color: '#86cfae', marginBottom: '0.9rem' }}>
+                    Reason: "{rivalResult.reason}"
+                  </div>
+                  <pre className="code-val" style={{ background: '#16181a', padding: '0.75rem', fontSize: '0.76rem', overflowX: 'auto', margin: 0 }}>
+{`// ArchRivalSystem.cs / RivalTacticSelector.Select
+// Scores: HoldRacingLine, PressureFromBehind,
+// DefendKnownShortcut, ContestBranchGate, UseLegalPowerUp
+// Rule: never attacks while either car is recovering.`}
+                  </pre>
+                </div>
+              )}
+            </div>
+
+            {/* INSPECTOR */}
+            <div className="unity-pane" style={{ padding: '0.6rem', fontSize: '0.82rem' }}>
+              <div className="unity-pane-header" style={{ margin: '-0.6rem -0.6rem 0.6rem' }}>
+                Inspector
+              </div>
+
+              {selected === 'suspension' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   <button
-                    className={`unity-btn ${inHidingSpot ? 'active' : ''}`}
+                    type="button"
+                    className="unity-btn active"
                     onClick={() => {
-                      setInHidingSpot((v) => !v);
-                      pushLog(
-                        !inHidingSpot
-                          ? '[Pursuit] Entered Harbor Bay PursuitHidingSpot — cooldown accelerated'
-                          : '[Pursuit] Exited hiding spot — visual re-acquired'
-                      );
+                      suspRef.current = { y: 0.95, vy: 0, force: 0 };
+                      pushLog('[Suspension] Dropped car from 0.6 m above rest length');
                     }}
                   >
-                    {inHidingSpot ? 'Leave Harbor Bay Hiding Spot' : 'Enter Harbor Bay Hiding Spot'}
+                    {t.dropCar}
                   </button>
-                </>
+                  <label>
+                    springRate: <span className="code-val">{springRate}</span>
+                    <input type="range" min="18000" max="55000" step="500" value={springRate} onChange={(e) => setSpringRate(Number(e.target.value))} style={{ width: '100%' }} />
+                  </label>
+                  <label>
+                    damperRate: <span className="code-val">{damperRate}</span>
+                    <input type="range" min="1000" max="8000" step="200" value={damperRate} onChange={(e) => setDamperRate(Number(e.target.value))} style={{ width: '100%' }} />
+                  </label>
+                  <label style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={damperBug}
+                      onChange={(e) => {
+                        setDamperBug(e.target.checked);
+                        suspRef.current = { y: 0.8, vy: 0, force: 0 };
+                        pushLog(
+                          e.target.checked
+                            ? '[Suspension] Inverted damper sign (-c*v): car gains energy on every bounce'
+                            : '[Suspension] Fixed damper sign (+c*v): energy dissipates cleanly'
+                        );
+                      }}
+                    />
+                    <span>{t.damperBug}</span>
+                  </label>
+                </div>
               )}
 
-              {selectedId === 'integrity' && (
-                <div style={{ color: '#cbd5e1', lineHeight: 1.55 }}>
-                  <div>• PowerUpService: <span style={{ color: '#6ee7b7' }}>Resolved</span></div>
-                  <div>• PursuitHidingSpot: <span style={{ color: '#6ee7b7' }}>1 Active</span></div>
-                  <div>• CS0618 APIs Migrated: <span style={{ color: '#6ee7b7' }}>44 / 44</span></div>
-                  <div>• Console Warnings: <span style={{ color: '#6ee7b7' }}>0</span></div>
+              {selected === 'handling' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <textarea
+                    value={handlingText}
+                    onChange={(e) => setHandlingText(e.target.value)}
+                    rows={10}
+                    className="code-val"
+                    style={{ width: '100%', background: '#1e1e1e', color: '#86cfae', border: '1px solid #111', padding: '0.4rem', fontSize: '0.74rem' }}
+                  />
+                  <button
+                    type="button"
+                    className="unity-btn active"
+                    onClick={() => {
+                      setAppliedHandling(parseHandling(handlingText));
+                      pushLog('[HandlingTextParser] Reloaded handling.txt (F5)');
+                    }}
+                  >
+                    {t.applyF5}
+                  </button>
+                  <button
+                    type="button"
+                    className="unity-btn"
+                    onClick={() => {
+                      const p = parseHandling(handlingText);
+                      const swapped = handlingText
+                        .replace(`frontGrip = ${p.frontGrip}`, `frontGrip = ${p.rearGrip}`)
+                        .replace(new RegExp(`rearGrip = ${p.rearGrip}$`, 'm'), `rearGrip = ${p.frontGrip}`);
+                      setHandlingText(swapped);
+                      setAppliedHandling(parseHandling(swapped));
+                      pushLog('[TireModel] Swapped frontGrip and rearGrip');
+                    }}
+                  >
+                    {t.swapGrip}
+                  </button>
+                </div>
+              )}
+
+              {selected === 'pursuit' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <label>
+                    Heat (0 to 5): <span className="code-val">{heat}</span>
+                    <input type="range" min="0" max="5" value={heat} onChange={(e) => setHeat(Number(e.target.value))} style={{ width: '100%' }} />
+                  </label>
+                  <label>
+                    chaseSeconds: <span className="code-val">{chaseSeconds}s</span>
+                    <input type="range" min="0" max="150" value={chaseSeconds} onChange={(e) => setChaseSeconds(Number(e.target.value))} style={{ width: '100%' }} />
+                  </label>
+                  <div className="code-val" style={{ fontSize: '0.75rem', color: '#86cfae' }}>
+                    xpReward = {xpReward}
+                    <br />
+                    cashReward = {cashReward}
+                  </div>
+                </div>
+              )}
+
+              {selected === 'rivals' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  <label>
+                    Distance: <span className="code-val">{rivalCfg.distance}m</span>
+                    <input type="range" min="4" max="40" value={rivalCfg.distance} onChange={(e) => setRivalCfg((c) => ({ ...c, distance: Number(e.target.value) }))} style={{ width: '100%' }} />
+                  </label>
+                  <label>
+                    Shortcuts used: <span className="code-val">{rivalCfg.shortcutsUsed}</span>
+                    <input type="range" min="0" max="5" value={rivalCfg.shortcutsUsed} onChange={(e) => setRivalCfg((c) => ({ ...c, shortcutsUsed: Number(e.target.value) }))} style={{ width: '100%' }} />
+                  </label>
+                  <label style={{ display: 'flex', gap: '0.4rem' }}>
+                    <input type="checkbox" checked={rivalCfg.recovering} onChange={(e) => setRivalCfg((c) => ({ ...c, recovering: e.target.checked }))} />
+                    <span>Either car recovering</span>
+                  </label>
+                  <label style={{ display: 'flex', gap: '0.4rem' }}>
+                    <input type="checkbox" checked={rivalCfg.branchNearby} onChange={(e) => setRivalCfg((c) => ({ ...c, branchNearby: e.target.checked }))} />
+                    <span>Branch gate nearby</span>
+                  </label>
+                  <label style={{ display: 'flex', gap: '0.4rem' }}>
+                    <input type="checkbox" checked={rivalCfg.powerUpReady} onChange={(e) => setRivalCfg((c) => ({ ...c, powerUpReady: e.target.checked }))} />
+                    <span>Legal power-up ready</span>
+                  </label>
                 </div>
               )}
             </div>
           </div>
+
+          {/* CONSOLE */}
+          <div className="unity-console">
+            <div style={{ color: '#9ca3af', marginBottom: '0.25rem' }}>Console</div>
+            {logs.map((l, i) => (
+              <div key={i} style={{ color: i === 0 ? '#f2c53d' : '#d4d4d4', marginBottom: '0.15rem' }}>
+                {l}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* BOTTOM: CONSOLE */}
-        <div className="unity-console">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
-            <Terminal size={13} /> Console
-          </div>
-          {consoleLogs.map((line, i) => (
-            <div key={i} style={{ color: i === 0 ? '#7dd3fc' : '#9ca3af', marginBottom: '0.18rem' }}>
-              {line}
+        {/* REAL C# EXCERPTS (<= 25 lines each, private repo) */}
+        <div style={{ marginTop: '1.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ background: 'var(--ink)', color: 'var(--tile)', padding: '1.15rem', border: '2px solid var(--ink)' }}>
+            <div className="code-val" style={{ color: 'var(--butter)', fontSize: '0.85rem', marginBottom: '0.45rem' }}>
+              Vehicle/SuspensionModel.cs
             </div>
-          ))}
-        </div>
-      </div>
+            <pre className="code-val" style={{ margin: 0, fontSize: '0.78rem', overflowX: 'auto', color: 'var(--tile)' }}>
+{`float spring = s.springRate * Mathf.Max(0f, compression);
+float damper = s.damperRate * compressionVelocity; // sign matters
+float bumpStart = s.suspensionTravel * 0.75f;
+float over = compression - bumpStart;
+float bump = over > 0f ? s.bumpStopRate * over * over : 0f;
+if (compressionVelocity < 0f) bump *= 0.3f;
+return Mathf.Max(0f, spring + damper + bump);`}
+            </pre>
+          </div>
 
-      {/* 4 DEEP-DIVE SYSTEM CARDS */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-          gap: '1.15rem',
-        }}
-      >
-        {SYSTEMS.map((sys) => (
-          <div
-            key={sys.id}
-            className="card"
-            onClick={() => setSelectedId(sys.id)}
-            style={{
-              cursor: 'pointer',
-              borderColor: selectedId === sys.id ? 'rgba(56, 189, 248, 0.55)' : 'var(--border)',
-            }}
-          >
-            <div className="mono" style={{ fontSize: '0.73rem', color: '#38bdf8', marginBottom: '0.35rem' }}>
-              {sys.script}
+          <div style={{ background: 'var(--ink)', color: 'var(--tile)', padding: '1.15rem', border: '2px solid var(--ink)' }}>
+            <div className="code-val" style={{ color: 'var(--butter)', fontSize: '0.85rem', marginBottom: '0.45rem' }}>
+              Pursuit/PursuitDirector.cs
             </div>
-            <h3 style={{ fontSize: '1.08rem', marginBottom: '0.45rem' }}>{sys.title}</h3>
-            <p style={{ fontSize: '0.88rem', margin: '0 0 0.6rem' }}>{sys.summary}</p>
-            <p style={{ fontSize: '0.83rem', margin: 0, color: '#cbd5e1' }}>{sys.deepDive}</p>
+            <pre className="code-val" style={{ margin: 0, fontSize: '0.78rem', overflowX: 'auto', color: 'var(--tile)' }}>
+{`// States: Unaware, Searching, Pursuing,
+// LosingSight (5s), Cooldown (8s), Escaped, Busted
+xpReward = Mathf.RoundToInt(
+  120f * Mathf.Pow(h, 1.5f) *
+  (1f + Mathf.Min(1.5f, Mathf.Max(0f, chaseSeconds) * 0.015f))
+);
+cashReward = Mathf.Max(150, xpReward / 2);`}
+            </pre>
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );
