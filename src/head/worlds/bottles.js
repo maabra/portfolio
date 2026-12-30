@@ -251,10 +251,10 @@ export function bottles(ctx) {
         }
       }
       // who gets looked at: the next low bottle, or the one the program is measuring
-      const open = line0.filter((q) => !q.fly && q.s > 0.12 && q.s < 0.9);
+      const open = line0.filter((q) => !q.fly && q.g.position.z > 0.4); // only what is in front of the face
       let to = null;
       if (mode === 'program' && on) {
-        to = open.filter((q) => !q.seen && q.s > 0.3).sort((a, b) => b.s - a.s)[0];
+        to = open.filter((q) => !q.seen).sort((a, b) => b.s - a.s)[0];
         if (to !== watch) ray = 0;
         ray += dt;
         if (to && ray > 0.85) {
@@ -262,7 +262,7 @@ export function bottles(ctx) {
           if (to.est < LINE * 100) kick(to, program);
           else if (to.low) { program.bad++; note = 'missed'; tell(); }
         }
-      } else to = pointer ?? open.filter((q) => q.low && q.s > 0.22).sort((a, b) => b.s - a.s)[0] ?? open[0];
+      } else to = pointer ?? open.filter((q) => q.low).sort((a, b) => b.s - a.s)[0] ?? open[0];
       watch = to;
       const goal = to?.g ? v.copy(to.g.position).setY(mode === 'program' ? 1.2 : 2.7) : to ? v.copy(to) : v.set(0, 1.5, 9);
       const beam = mode === 'program' && on && to?.g ? smooth(0, 0.3, ray) * 0.4 : 0;

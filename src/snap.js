@@ -29,6 +29,19 @@ export function magnet(el) {
     const top = el.getBoundingClientRect().top - el.scrollTop;
     return [...el.querySelectorAll('.snap')].map((s) => Math.round(s.getBoundingClientRect().top - top));
   };
+  // turning the phone or changing the window keeps the view that was open
+  let tall = el.clientHeight;
+  let open = 0;
+  const note = () => {
+    if (el.clientHeight === tall) open = stops().findIndex((s) => Math.abs(s - el.scrollTop) < 2);
+  };
+  const resized = () => {
+    if (el.clientHeight === tall) return;
+    tall = el.clientHeight;
+    if (open < 0) return;
+    stop();
+    el.scrollTop = seen = stops()[open] ?? el.scrollTop;
+  };
   const stop = () => {
     cancelAnimationFrame(raf);
     going = 0;
@@ -123,6 +136,7 @@ export function magnet(el) {
     const d = el.scrollTop - seen;
     if (!going && !finger && Math.abs(d) > 1 && performance.now() - wheeled > 400) dir = Math.sign(d);
     seen = el.scrollTop;
+    note();
     if (!finger) later();
   };
 
@@ -215,6 +229,8 @@ export function magnet(el) {
   on(el, 'pointerdown', down);
   on(window, 'pointerup', up);
   on(window, 'keydown', key);
+  on(window, 'resize', resized);
+  note();
   return () => {
     stop();
     clearTimeout(timer);
