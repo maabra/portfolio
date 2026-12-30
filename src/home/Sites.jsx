@@ -18,7 +18,6 @@ export default function Sites() {
   const turn = (d) => setShot((v) => (v + d + 3) % 3);
   return (
     <section className="sites" id="sites">
-      <i className="snap" />
       <Reveal as="header" className="head">
         <h2>{t('Out in the world', 'Pušteno u svijet')}</h2>
         <p>{t('Three websites that real people use to book a room, meet a dog and ask for a new gate.', 'Tri stranice preko kojih pravi ljudi rezerviraju sobu, upoznaju psa i traže novu ogradu.')}</p>
@@ -37,6 +36,7 @@ export default function Sites() {
           <div className="dots" aria-hidden="true">{[0, 1, 2].map((k) => <i key={k} className={k === shot ? 'on' : ''} />)}</div>
         </div>
         <div className="site-text" key={s.id}>
+          <h3>{s.name}</h3>
           <p>{s.text}</p>
           <div><a className="go" href={s.url} target="_blank" rel="noreferrer"><span>{s.url.replace('https://', '')}</span><Arrow /></a>
             <a className="plain" href={s.src} target="_blank" rel="noreferrer">{t('Source', 'Kod')}</a></div>

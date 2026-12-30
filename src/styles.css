@@ -30,7 +30,7 @@ img, canvas, video { display: block; }
 .gild, .hero h1, .head h2, .scene h2, .title h1, .menu-in > a, .contact h2, .again h2 {
   background: var(--metal); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.head { padding: 0 var(--pad); max-width: 1200px; margin: 0 auto clamp(26px, 5vw, 56px); }
+.head { padding: 0 var(--pad); max-width: 1240px; margin: 0 auto clamp(20px, 2.6vw, 34px); }
 .head h2 { font-size: clamp(38px, 8.4vw, 104px); padding: 0.06em 0 0.12em; }
 .head p { max-width: 34em; color: var(--sand); font-size: 1.08rem; }
 
@@ -96,8 +96,7 @@ img, canvas, video { display: block; }
 @media (pointer: coarse) {
   .home { scroll-snap-type: y mandatory; }
   .home .snap { scroll-snap-align: start; scroll-snap-stop: always; }
-  .sites .snap { height: 100%; }
-  .toys, .about { scroll-snap-align: start; }
+  .rest > .snap { height: 100%; }
 }
 /* Every full view stays put while the next one slides over it. */
 .hero, .scene { position: relative; height: 200dvh; margin-bottom: -100dvh; }
@@ -193,8 +192,12 @@ img, canvas, video { display: block; }
 @media (min-width: 950px) { .retro-desk { font-size: 19px; } .w1 { left: 8vw; width: 520px; } .w2 { right: 12vw; top: 14%; width: 420px; } .w3 { left: 46vw; top: 40%; width: 400px; } .retro > header i { width: 23px; height: 21px; } }
 
 /* ---------- websites ---------- */
-.sites, .toys, .about { position: relative; padding: clamp(90px, 14vw, 190px) 0 0; }
-.sites { min-height: 100dvh; background: radial-gradient(120% 60% at 50% 12%, #2d190d, transparent) var(--ebony); }
+/* Websites, smaller things and about: one continuous part on one piece of wood */
+.rest { position: relative; background: radial-gradient(120% 900px at 50% 0, #2d190d, transparent), radial-gradient(120% 1100px at 50% 100%, #3a2010, transparent), linear-gradient(rgba(11, 7, 5, 0.55), rgba(11, 7, 5, 0.55)), url(/wood/ebony.webp) 0 0 / 900px; }
+.sites, .toys, .about { position: relative; padding-top: clamp(56px, 6vw, 84px); }
+.sites { padding-top: clamp(84px, 9vw, 120px); }
+.toys > .head::before, .about > .head::before { content: ''; display: block; height: 2px; margin-bottom: clamp(40px, 5vw, 64px); background: linear-gradient(90deg, var(--brass), rgba(201, 151, 74, 0.12)); }
+.site-text h3, .toy-text h3 { font: 400 clamp(32px, 4.2vw, 58px) / 1.1 var(--deco); color: var(--gold); }
 .cinema { max-width: 1240px; margin: 0 auto; padding: 0 var(--pad); }
 .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); }
 .tabs button { flex: none; min-height: 48px; padding: 0 16px; color: var(--sand); position: relative; font-weight: 500; }
@@ -217,8 +220,8 @@ img, canvas, video { display: block; }
 @media (min-width: 950px) { .site-text { grid-template-columns: 1fr auto; align-items: end; } }
 
 /* ---------- about ---------- */
-.about { background: radial-gradient(90% 40% at 50% 100%, #3a2010, transparent); padding-bottom: 60px; }
-.years { list-style: none; position: relative; max-width: 1200px; margin: 0 auto; padding: 0 var(--pad) 0 calc(var(--pad) + 30px); }
+.about { padding-bottom: 60px; }
+.years { list-style: none; position: relative; max-width: 1240px; margin: 0 auto; padding: 0 var(--pad) 0 calc(var(--pad) + 30px); }
 .years::before, .years::after { content: ''; position: absolute; left: calc(var(--pad) + 3px); top: 10px; bottom: 30px; width: 2px; background: rgba(201, 151, 74, 0.25); }
 .years::after { background: var(--metal); transform-origin: top; transform: scaleY(var(--p, 0)); }
 .years li { position: relative; padding-bottom: 38px; }
@@ -230,10 +233,10 @@ img, canvas, video { display: block; }
 @media (min-width: 950px) {
   .years li { display: grid; grid-template-columns: 9em 17em 1fr; gap: 0 24px; }
 }
-.works-with { max-width: 1200px; margin: 20px auto 0; padding: 0 var(--pad); display: grid; gap: 14px; }
+.works-with { max-width: 1240px; margin: 20px auto 0; padding: 0 var(--pad); display: grid; gap: 14px; }
 .works-with p { max-width: 42em; color: var(--sand); }
 .works-with b { font-weight: 600; color: var(--ivory); }
-.contact { max-width: 1200px; margin: clamp(80px, 12vw, 160px) auto 0; padding: 0 var(--pad); }
+.contact { max-width: 1240px; margin: clamp(80px, 12vw, 160px) auto 0; padding: 0 var(--pad); }
 .contact h2 { font-size: clamp(48px, 13vw, 170px); padding-bottom: 0.12em; }
 .mail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; width: 100%; text-align: left; padding: 18px 0; border-top: 2px solid var(--brass); border-bottom: 2px solid var(--brass); font-size: clamp(18px, 4.9vw, 40px); font-weight: 500; }
 .mail em { font-style: normal; font-size: 16px; color: var(--gold); align-self: center; }
@@ -287,12 +290,10 @@ main { background: linear-gradient(rgba(11, 7, 5, 0.55), rgba(11, 7, 5, 0.55)), 
 .outs { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-top: 30px; }
 .dial output { white-space: nowrap; }
 
-/* The websites fit into one full view on wide screens */
+/* Wide screens: picture left, words right, the same for websites and toys */
 @media (min-width: 950px) {
-  .sites { padding-top: clamp(76px, 11dvh, 130px); }
-  .sites .head { margin-bottom: 2dvh; }
-  .sites .head h2 { font-size: min(7vw, 11dvh); }
-  .cinema { display: grid; grid-template-columns: min(66%, calc((100dvh - 330px) * 1.6)) 1fr; gap: 0 clamp(28px, 4vw, 64px); align-items: center; }
+  .rest .head h2 { font-size: min(7vw, 92px); }
+  .cinema { display: grid; grid-template-columns: min(64%, calc((100dvh - 330px) * 1.6)) 1fr; gap: 0 clamp(28px, 4vw, 56px); align-items: center; }
   .cinema .tabs { grid-column: 1 / -1; }
-  .cinema .site-text { grid-template-columns: 1fr; }
+  .cinema .site-text { grid-template-columns: 1fr; gap: 14px; }
 }

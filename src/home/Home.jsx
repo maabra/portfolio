@@ -182,6 +182,8 @@ export default function Home({ ready, open }) {
           <ChatArt />
         </Scene>
       </div>
+      <div className="rest">
+      <i className="snap" />
       <Sites />
       <section className="toys" id="toys">
         <Reveal as="header" className="head">
@@ -191,6 +193,7 @@ export default function Home({ ready, open }) {
         <Suspense fallback={<div className="toy-hold" />}><Toys /></Suspense>
       </section>
       <About />
+      </div>
     </>
   );
 }
