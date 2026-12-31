@@ -348,7 +348,8 @@ export function mountStage(canvas, { onReady, onState }) {
   loadModel('bust').then(async (model) => {
     if (!alive) return;
     const data = unpack(model);
-    const infill = canvasTexture(1024, 1024, (x) => {
+    const infill = canvasTexture(512, 512, (x) => {
+      x.scale(0.5, 0.5);
       x.fillStyle = '#2a170b';
       x.fillRect(0, 0, 1024, 1024);
       x.strokeStyle = '#d9a550';
@@ -411,7 +412,7 @@ export function mountStage(canvas, { onReady, onState }) {
         basic: (opt = {}) => printable(new THREE.MeshBasicMaterial(opt), u),
         // floor painted in world units, the middle of the cut is 0, 0
         floor(draw, opt = {}) {
-          const px = phone ? 1024 : 2048;
+          const px = phone ? 512 : 1024;
           const map = canvasTexture(px, px, (x) => {
             x.setTransform(px / 24, 0, 0, px / 24, px / 2, px / 2);
             draw(x);

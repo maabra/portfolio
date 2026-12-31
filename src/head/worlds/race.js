@@ -150,6 +150,8 @@ export function race(ctx) {
   group.add(car);
   let wheels = [];
   let freeze = null;
+  let carModel = null;
+  let frozen = false;
   let ride = 0; // from the middle of the model down to the bottom of its tyres
   const skin = []; // its paint, so it can freeze over
   let half = 0; // half its width, a leaning car must not press its tyres into the road
@@ -169,61 +171,117 @@ export function race(ctx) {
       seen.add(a);
       skin.push({ m: a, c: a.color.clone(), r: a.roughness, k: /Body|Satin|Smoke|Dark|Seam|Plate/.test(a.name) ? 0.86 : /Glass/.test(a.name) ? 0.5 : 0.28 });
     });
-    freeze(m);
+    carModel = m;
     shell.add(m);
+    if (kind === 'ice' && !frozen) { frozen = true; freeze(m); }
   }));
   // what the tyres bring with them: snow and icicles, or a rocket on the roof
   const extra = { ice: new THREE.Group(), rocket: new THREE.Group() };
   {
-    const lay = (at, w, d, thick) => { // a blanket of snow that follows the metal underneath
-      const R = 9;
-      const A = 28;
-      const p = [];
-      const idx = [];
-      for (let i = 0; i <= R; i++) for (let k = 0; k < A; k++) {
-        const q = i / R;
-        const a = (k / A) * Math.PI * 2;
-        const e = q * (1 + Math.sin(a * 5 + at[0] * 9) * 0.05 * q);
-        const x = at[0] + Math.cos(a) * w * e;
-        const z = at[1] + Math.sin(a) * d * e;
-        p.push(x, (down(x, z) ?? p.at(-2) ?? 0) + thick * Math.sqrt(1 - q ** 3) - (i === R ? 0.012 : 0), z);
-        const n = (k + 1) % A;
-        if (i < R) idx.push(i * A + k, i * A + n, (i + 1) * A + k, i * A + n, (i + 1) * A + n, (i + 1) * A + k);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, ctx.std({ color: 0xffffff, vertexColors: false, roughness: 0.95, side: THREE.DoubleSide }));
-      mesh.receiveShadow = true;
-      return mesh;
-    };
-    let down = null;
     freeze = (model) => {
       model.updateMatrixWorld(true);
-      const ray = new THREE.Raycaster();
-      const meet = (from, to) => { ray.set(new THREE.Vector3(...from), new THREE.Vector3(...to)); return ray.intersectObject(model, true)[0]?.point; };
-      down = (x, z) => meet([x, 3, z], [0, -1, 0])?.y;
-      const ice = new Build();
-      // every icicle starts a little inside the panel it hangs from
-      const drop = (from, to, h) => {
-        const q = meet(from, to);
-        if (!q) return;
-        q.addScaledVector(new THREE.Vector3(...to), 0.012);
-        ice.add(new THREE.ConeGeometry(0.034, h, 6).rotateX(Math.PI).translate(0, 0.02 - h / 2, 0), '#c8f0ff', q.x, q.y, q.z);
-      };
-      for (const k of [-1, 1]) for (let i = 0; i < 6; i++) drop([k * 3, 0.36, -0.34 + i * 0.09], [-k, 0, 0], 0.1 + ((i * 7) % 5) * 0.025);
+      const queries = [];
+      const addQ = (axis, dir, u, v) => { const q = { axis, dir, u, v, best: -Infinity }; queries.push(q); return q; };
+      const drops = [];
+      for (const k of [-1, 1]) for (let i = 0; i < 6; i++) {
+        const z = -0.34 + i * 0.09;
+        drops.push({ q: addQ('x', k, 0.36, z), to: [-k, 0, 0], h: 0.1 + ((i * 7) % 5) * 0.025, pt: (v) => [v, 0.36, z] });
+      }
       for (let i = 0; i < 8; i++) {
-        drop([-0.35 + i * 0.1, -0.12, 3], [0, 0, -1], 0.1 + ((i * 5) % 4) * 0.035);
-        drop([-0.35 + i * 0.1, -0.1, -3], [0, 0, 1], 0.1 + ((i * 3) % 4) * 0.035);
+        const x = -0.35 + i * 0.1;
+        drops.push({ q: addQ('z', 1, x, -0.12), to: [0, 0, -1], h: 0.1 + ((i * 5) % 4) * 0.035, pt: (v) => [x, -0.12, v] });
+        drops.push({ q: addQ('z', -1, x, -0.1), to: [0, 0, 1], h: 0.1 + ((i * 3) % 4) * 0.035, pt: (v) => [x, -0.1, v] });
       }
-      // frozen lumps, half sunk into the tailgate
-      for (const [x, y, z] of [[-0.2, 0.12, 0.075], [0.16, 0.16, 0.095], [-0.02, 0.06, 0.06]]) {
-        const q = meet([x, y, -3], [0, 0, 1]);
-        if (q) ice.add(new THREE.OctahedronGeometry(z, 0), '#aee6ff', q.x, q.y, q.z, { ry: x * 5, sy: 1.4 });
+      const lumps = [[-0.2, 0.12, 0.075], [0.16, 0.16, 0.095], [-0.02, 0.06, 0.06]].map(([x, y, z]) => ({ q: addQ('z', -1, x, y), x, y, r: z }));
+      const R = 9;
+      const A = 28;
+      const blankets = [[[0, -0.12], 0.27, 0.25, 0.075], [[0, 0.52], 0.27, 0.13, 0.05]].map(([at, w, d, thick]) => {
+        const pts = [];
+        for (let i = 0; i <= R; i++) for (let k = 0; k < A; k++) {
+          const f = i / R;
+          const a = (k / A) * Math.PI * 2;
+          const e = f * (1 + Math.sin(a * 5 + at[0] * 9) * 0.05 * f);
+          const x = at[0] + Math.cos(a) * w * e;
+          const z = at[1] + Math.sin(a) * d * e;
+          pts.push({ x, z, dy: thick * Math.sqrt(1 - f ** 3) - (i === R ? 0.012 : 0), q: addQ('y', 1, x, z) });
+        }
+        return pts;
+      });
+      const byAxis = { y: queries.filter((q) => q.axis === 'y'), x: queries.filter((q) => q.axis === 'x'), z: queries.filter((q) => q.axis === 'z') };
+      const testAxis = (list, au, av, aw, bu, bv, bw, cu, cv, cw) => {
+        const uMin = Math.min(au, bu, cu);
+        const uMax = Math.max(au, bu, cu);
+        const vMin = Math.min(av, bv, cv);
+        const vMax = Math.max(av, bv, cv);
+        const d00 = bu - au;
+        const d01 = bv - av;
+        const d10 = cu - au;
+        const d11 = cv - av;
+        const det = d00 * d11 - d01 * d10;
+        if (Math.abs(det) < 1e-12) return;
+        const inv = 1 / det;
+        for (let i = 0; i < list.length; i++) {
+          const q = list[i];
+          if (q.u < uMin || q.u > uMax || q.v < vMin || q.v > vMax) continue;
+          const du = q.u - au;
+          const dv = q.v - av;
+          const s = (du * d11 - dv * d10) * inv;
+          if (s < -1e-6 || s > 1 + 1e-6) continue;
+          const t = (d00 * dv - d01 * du) * inv;
+          if (t < -1e-6 || s + t > 1 + 1e-6) continue;
+          const val = (aw + s * (bw - aw) + t * (cw - aw)) * q.dir;
+          if (val > q.best) q.best = val;
+        }
+      };
+      const va = new THREE.Vector3();
+      const vb = new THREE.Vector3();
+      const vc = new THREE.Vector3();
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        const g = o.geometry;
+        const pos = g.attributes.position;
+        const idx = g.index;
+        const mat = o.matrixWorld;
+        const count = idx ? idx.count : pos.count;
+        for (let i = 0; i < count; i += 3) {
+          va.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(mat);
+          vb.fromBufferAttribute(pos, idx ? idx.getX(i + 1) : i + 1).applyMatrix4(mat);
+          vc.fromBufferAttribute(pos, idx ? idx.getX(i + 2) : i + 2).applyMatrix4(mat);
+          testAxis(byAxis.y, va.x, va.z, va.y, vb.x, vb.z, vb.y, vc.x, vc.z, vc.y);
+          testAxis(byAxis.x, va.y, va.z, va.x, vb.y, vb.z, vb.x, vc.y, vc.z, vc.x);
+          testAxis(byAxis.z, va.x, va.y, va.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z);
+        }
+      });
+      const ice = new Build();
+      for (const d of drops) {
+        if (d.q.best === -Infinity) continue;
+        const [px, py, pz] = d.pt(d.q.best * d.q.dir);
+        ice.add(new THREE.ConeGeometry(0.034, d.h, 6).rotateX(Math.PI).translate(0, 0.02 - d.h / 2, 0), '#c8f0ff', px + d.to[0] * 0.012, py + d.to[1] * 0.012, pz + d.to[2] * 0.012);
       }
-      extra.ice.add(lay([0, -0.12], 0.27, 0.25, 0.075), lay([0, 0.52], 0.27, 0.13, 0.05),
-        ice.mesh(ctx.phys({ roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.86, emissive: 0x3aa6e0, emissiveIntensity: 0.25 })));
+      for (const l of lumps) {
+        if (l.q.best === -Infinity) continue;
+        ice.add(new THREE.OctahedronGeometry(l.r, 0), '#aee6ff', l.x, l.y, l.q.best * l.q.dir, { ry: l.x * 5, sy: 1.4 });
+      }
+      const snowMat = ctx.std({ color: 0xffffff, vertexColors: false, roughness: 0.95, side: THREE.DoubleSide });
+      const layers2 = blankets.map((pts) => {
+        const p = [];
+        const idx = [];
+        for (let i = 0; i <= R; i++) for (let k = 0; k < A; k++) {
+          const pt = pts[i * A + k];
+          const y = pt.q.best > -Infinity ? pt.q.best : p.at(-2) ?? 0;
+          p.push(pt.x, y + pt.dy, pt.z);
+          const n = (k + 1) % A;
+          if (i < R) idx.push(i * A + k, i * A + n, (i + 1) * A + k, i * A + n, (i + 1) * A + n, (i + 1) * A + k);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        const mesh = new THREE.Mesh(g, snowMat);
+        mesh.receiveShadow = true;
+        return mesh;
+      });
+      extra.ice.add(...layers2, ice.mesh(ctx.phys({ roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.86, emissive: 0x3aa6e0, emissiveIntensity: 0.25 })));
     };
     const b = new Build();
     const lie = { rx: -Math.PI / 2 }; // cylinders lie along the car, their top points back
@@ -329,7 +387,17 @@ export function race(ctx) {
         }
         gas = value;
       }
-      if (what === 'setup') { kind = value; set = SETUPS[value]; dust.material.color.set({ rubber: 0xffe9c4, ice: 0xe4f7ff, rocket: 0xffb070 }[value]); whole = false; best = 0; last = 0; laps = 0; offs = 0; }
+      if (what === 'setup') {
+        kind = value;
+        set = SETUPS[value];
+        if (value === 'ice' && carModel && !frozen) { frozen = true; freeze(carModel); }
+        dust.material.color.set({ rubber: 0xffe9c4, ice: 0xe4f7ff, rocket: 0xffb070 }[value]);
+        whole = false;
+        best = 0;
+        last = 0;
+        laps = 0;
+        offs = 0;
+      }
       tell();
     },
     tap() {},
