@@ -104,7 +104,11 @@ export function meadow(ctx) {
     }
   });
   document.fonts?.load('600 90px Jost').then(() => faces.redraw());
-  const back = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}cards/back.webp`);
+  const back = (() => {
+    let done;
+    ctx.wait(new Promise((r) => (done = r)));
+    return new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}cards/back.webp`, done, undefined, done);
+  })();
   back.colorSpace = THREE.SRGBColorSpace;
   const mFace = ctx.std({ map: faces, vertexColors: false, roughness: 0.5 });
   const mBack = ctx.std({ map: back, vertexColors: false, roughness: 0.5 });

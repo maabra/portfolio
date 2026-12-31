@@ -81,11 +81,13 @@ export function sites(ctx) {
   const paint = ctx.std({ roughness: 0.6 });
   const load = new THREE.TextureLoader();
   const boards = ['vila', 'angels', 'metal'].map((id, i) => {
-    const t = load.load(`${import.meta.env.BASE_URL}web/${id}0.webp`);
+    let done;
+    ctx.wait(new Promise((r) => (done = r)));
+    const t = load.load(`${import.meta.env.BASE_URL}web/${id}0.webp`, done, undefined, done);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     const g = new THREE.Group();
-    g.position.set(i === 1 ? 0.37 : 0, 0, i === 1 ? -2.75 : -2.1); // the middle one stands halfway between the others
+    g.position.set(i === 1 ? 0.37 : i === 2 ? -0.55 : 0, 0, i === 1 ? -2.75 : -2.1); // the middle one stands halfway between the others, metal stays clear of the right wall
     g.rotation.x = -0.12;
     const b = new Build().cyl(0.11, 1.9, '#5a2f17', -1.5, 0, 0).cyl(0.11, 1.9, '#5a2f17', 1.5, 0, 0).soft(4.7, 2.98, 0.22, 0.1, '#f0c477', 0, 1.55, 0);
     g.add(b.mesh(paint));

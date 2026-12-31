@@ -153,7 +153,7 @@ export function race(ctx) {
   let ride = 0; // from the middle of the model down to the bottom of its tyres
   const skin = []; // its paint, so it can freeze over
   let half = 0; // half its width, a leaning car must not press its tyres into the road
-  loadModel('toy-car').then((m) => {
+  ctx.wait(loadModel('toy-car').then((m) => {
     m.scale.setScalar(0.56);
     const size = new THREE.Box3().setFromObject(m);
     ride = -size.min.y;
@@ -171,7 +171,7 @@ export function race(ctx) {
     });
     freeze(m);
     shell.add(m);
-  });
+  }));
   // what the tyres bring with them: snow and icicles, or a rocket on the roof
   const extra = { ice: new THREE.Group(), rocket: new THREE.Group() };
   {

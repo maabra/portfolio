@@ -24,14 +24,16 @@ export function bottles(ctx) {
     }
   }, { roughness: 0.35 });
 
-  // the belt
+  // the belt (runs from the right exit gate to the left entry gate, never through the back of the machine)
+  const BELT_FROM = FROM + 0.14;
+  const BELT_SPAN = SPAN - 0.28;
   const strip = (w0, w1, y0, y1, mat, uv) => {
     const p = [];
     const t = [];
     const idx = [];
-    const M = 240;
+    const M = 220;
     for (let i = 0; i <= M; i++) {
-      const a = (i / M) * Math.PI * 2;
+      const a = BELT_FROM + (i / M) * BELT_SPAN;
       const A = at(a, y0, w0);
       const B = at(a, y1, w1);
       p.push(...A.toArray(), ...B.toArray());
@@ -57,7 +59,7 @@ export function bottles(ctx) {
   });
   rubber.wrapS = THREE.RepeatWrapping;
   const steel = ctx.std({ color: 0xd8a04c, vertexColors: false, metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide });
-  strip(-0.62, 0.62, 0.5, 0.5, ctx.std({ map: rubber, vertexColors: false, roughness: 0.8, side: THREE.DoubleSide }), 90);
+  strip(-0.62, 0.62, 0.5, 0.5, ctx.std({ map: rubber, vertexColors: false, roughness: 0.8, side: THREE.DoubleSide }), 90 * (BELT_SPAN / (Math.PI * 2)));
   strip(-0.72, -0.62, 0.58, 0.58, steel, 1);
   strip(0.62, 0.72, 0.58, 0.58, steel, 1);
   strip(-0.72, -0.72, 0, 0.58, steel, 1);
@@ -90,7 +92,7 @@ export function bottles(ctx) {
     b.add(new THREE.ExtrudeGeometry(plan, { depth: 2.82, bevelSize: 0.05, bevelThickness: 0.05, bevelOffset: -0.05, bevelSegments: 2 }).translate(0, 0, 0.05).rotateX(-Math.PI / 2), '#c8452b');
   }
   // legs of the belt
-  for (let i = 0; i < 16; i++) { const p = at((i / 16) * 6.283, 0, -0.66); b.cyl(0.07, 0.5, '#8a5a26', p.x, 0, p.z, { seg: 8 }); }
+  for (let i = 0; i < 14; i++) { const p = at(BELT_FROM + ((i + 0.5) / 14) * BELT_SPAN, 0, -0.66); b.cyl(0.07, 0.5, '#8a5a26', p.x, 0, p.z, { seg: 8 }); }
   // crates for what falls inward
   b.soft(2.6, 0.7, 1.6, 0.1, '#9b6230', 0, 0, 2.35).box(2.3, 0.05, 1.3, '#3a1e0e', 0, 0.68, 2.35);
   group.add(b.mesh(ctx.std({ roughness: 0.5 })));

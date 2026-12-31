@@ -46,7 +46,9 @@ export function pocket(ctx) {
     g.add(stand);
     const move = make(body);
     group.add(g);
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 3, 10).translate(0, 1.4, 0), new THREE.MeshBasicMaterial({ visible: false }));
+    const box = new THREE.Box3().setFromObject(body);
+    const h = Math.min(2.1, Math.max(1.3, box.max.y + 0.16));
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, h, 12).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ visible: false }));
     g.add(hit);
     ctx.tap(hit, i);
     items.push({ g, body, move, up: 0, spin: 0 });

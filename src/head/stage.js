@@ -182,7 +182,7 @@ export function mountStage(canvas, { onReady, onState }) {
   let raf = 0;
   let last = performance.now();
   let slow = 0;
-  let shown = true;
+  let shown = !document.hidden;
   const frame = (now) => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.045, (now - last) / 1000);
@@ -332,6 +332,19 @@ export function mountStage(canvas, { onReady, onState }) {
   };
 
   // ---------- loading ----------
+  const pending = [];
+  if (document.fonts?.ready) pending.push(Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]));
+  const onLost = (e) => {
+    e.preventDefault();
+    cancelAnimationFrame(raf);
+  };
+  const onRestored = () => {
+    if (!alive || !layers.length) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
+  canvas.addEventListener('webglcontextlost', onLost);
+  canvas.addEventListener('webglcontextrestored', onRestored);
   loadModel('bust').then(async (model) => {
     if (!alive) return;
     const data = unpack(model);
@@ -358,14 +371,14 @@ export function mountStage(canvas, { onReady, onState }) {
       m.frustumCulled = false;
       b.add(m);
       if (i < N) {
-        const cap = new THREE.Mesh(plate(outs[i].at, null, -1), inside);
+        const cap = new THREE.Mesh(plate(outs[i].loop, null, -1), inside);
         cap.position.set(outs[i].cx, CUTS[i] + 0.01, outs[i].cz);
         b.add(cap);
         b.cap = cap;
       }
       if (i > 0) {
         const o = outs[i - 1];
-        const r = new THREE.Mesh(plate(o.at, o.inner), edge);
+        const r = new THREE.Mesh(plate(o.loop, o.inner), edge);
         const w = new THREE.Mesh(wall(o.inner, DEEP), side);
         r.receiveShadow = w.receiveShadow = true;
         r.position.set(o.cx, CUTS[i - 1], o.cz);
@@ -414,18 +427,34 @@ export function mountStage(canvas, { onReady, onState }) {
           taps.push(mesh);
           return mesh;
         },
+        wait: (p) => (pending.push(p), p),
         state: (s) => onState(i, s),
       };
       l.world = WORLDS[i](ctx);
       layers.push(l);
     });
+    // wait for secondary models (toy car + snow raycasts), textures, and fonts before revealing the scene
+    await Promise.allSettled(pending);
+    if (!alive) return;
     measure();
     layers.forEach((l) => (l.group.visible = true));
     await renderer.compileAsync(scene, cam).catch(() => {});
     if (!alive) return;
+    // warm up the GPU with a real render while the loading overlay is still up, then let two frames settle
+    renderer.render(scene, cam);
+    // render one real hero frame at the opening pose so the canvas is ready before the overlay fades
     last = performance.now();
-    raf = requestAnimationFrame(frame);
+    cancelAnimationFrame(raf);
+    frame(last);
+    cancelAnimationFrame(raf);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!alive) return;
+    last = performance.now();
+    cancelAnimationFrame(raf);
+    if (shown) raf = requestAnimationFrame(frame);
     onReady();
+  }).catch(() => {
+    if (alive) onReady();
   });
 
   const hide = () => {
@@ -451,6 +480,8 @@ export function mountStage(canvas, { onReady, onState }) {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', size);
       document.removeEventListener('visibilitychange', hide);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
       layers.forEach((l) => l.world.dispose?.());
       disposeAll(scene);
       renderer.dispose();
