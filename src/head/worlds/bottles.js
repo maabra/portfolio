@@ -64,13 +64,18 @@ export function bottles(ctx) {
 
   const b = new Build();
   // the machine at the back of the head
-  const mid = at(-Math.PI / 2);
-  b.soft(4.5, 2.9, 1.9, 0.35, '#c8452b', 0, 0, mid.z + 0.05);
-  b.soft(4.8, 0.3, 2.1, 0.12, '#f2d9a4', 0, 2.86, mid.z + 0.05);
-  b.cyl(0.42, 0.9, '#e7b45c', -1.2, 3.1, mid.z, { r2: 0.3 }).cyl(0.55, 0.16, '#f2d9a4', -1.2, 3.95, mid.z);
-  b.cyl(0.42, 0.55, '#e7b45c', 1.2, 3.1, mid.z, { r2: 0.42 }).ball(0.42, '#7cc3b5', 1.2, 3.65, mid.z);
-  for (let i = 0; i < 5; i++) b.ball(0.09, ['#ffd873', '#7cc3b5', '#ffd873', '#f2d9a4', '#7cc3b5'][i], -0.7 + i * 0.35, 2.35, mid.z + 1.0, { sz: 0.6 });
-  b.ring(0.62, 0.09, '#f2d9a4', 0, 1.35, mid.z + 1.0).cyl(0.6, 0.06, '#2a1a10', 0, 1.35, mid.z + 0.98, { rx: Math.PI / 2 });
+  // the back of the head is narrow and uneven: the lid decides how far back the machine may stand
+  const lid = { w: 4.1, d: 1.75 };
+  let back = -99;
+  for (let a = -Math.PI; a < 0; a += 0.02) if (Math.abs(Math.cos(a) * inner(a)) < lid.w / 2 + 0.1) back = Math.max(back, Math.sin(a) * inner(a));
+  const mid = back + 0.08 + lid.d / 2;
+  const face = mid + 0.8;
+  b.soft(3.85, 2.9, 1.6, 0.35, '#c8452b', 0, 0, mid);
+  b.soft(lid.w, 0.3, lid.d, 0.12, '#f2d9a4', 0, 2.86, mid);
+  b.cyl(0.42, 0.9, '#e7b45c', -1.05, 3.1, mid, { r2: 0.3 }).cyl(0.55, 0.16, '#f2d9a4', -1.05, 3.95, mid);
+  b.cyl(0.42, 0.55, '#e7b45c', 1.05, 3.1, mid, { r2: 0.42 }).ball(0.42, '#7cc3b5', 1.05, 3.65, mid);
+  for (let i = 0; i < 5; i++) b.ball(0.09, ['#ffd873', '#7cc3b5', '#ffd873', '#f2d9a4', '#7cc3b5'][i], -0.7 + i * 0.35, 2.35, face, { sz: 0.6 });
+  b.ring(0.62, 0.09, '#f2d9a4', 0, 1.35, face).cyl(0.6, 0.06, '#2a1a10', 0, 1.35, face - 0.02, { rx: Math.PI / 2 });
   for (const k of [-1, 1]) {
     const a = k > 0 ? FROM + 0.14 : FROM + SPAN - 0.14;
     const p = at(a);
@@ -83,7 +88,7 @@ export function bottles(ctx) {
   b.soft(2.6, 0.7, 1.6, 0.1, '#9b6230', 0, 0, 2.35).box(2.3, 0.05, 1.3, '#3a1e0e', 0, 0.68, 2.35);
   group.add(b.mesh(ctx.std({ roughness: 0.5 })));
   const dial = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.5, 0.05).translate(0, 0.2, 0), ctx.std({ color: 0xff6a3d, vertexColors: false }));
-  dial.position.set(0, 1.35, mid.z + 1.06);
+  dial.position.set(0, 1.35, face + 0.06);
   group.add(dial);
 
   // the eyes

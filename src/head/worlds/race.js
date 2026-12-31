@@ -144,8 +144,13 @@ export function race(ctx) {
   car.add(shell);
   group.add(car);
   let wheels = [];
+  let ride = 0; // from the middle of the model down to the bottom of its tyres
+  let half = 0; // half its width, a leaning car must not press its tyres into the road
   loadModel('toy-car').then((m) => {
     m.scale.setScalar(0.56);
+    const size = new THREE.Box3().setFromObject(m);
+    ride = -size.min.y;
+    half = size.max.x;
     m.traverse((o) => {
       if (o.isMesh) o.castShadow = true;
       if (/^Wheel[AB]_/.test(o.name)) wheels.push(o);
@@ -273,7 +278,7 @@ export function race(ctx) {
         car.position.set(p.x, 0.09, p.z);
         car.rotation.set(0, Math.atan2(t.x, t.z) + lean * 0.42, 0);
         shell.rotation.set(-(push ? 0.03 : -0.02), 0, lean * 0.16);
-        shell.position.y = Math.abs(Math.sin(time * 26)) * 0.008 * Math.min(1, v);
+        shell.position.y = ride + Math.abs(lean * 0.16) * half + Math.abs(Math.sin(time * 26)) * 0.008 * Math.min(1, v);
         if (touched && pull > set.grip) {
           const out = new THREE.Vector3(t.z, 0, -t.x).multiplyScalar(Math.sign(kk));
           fly = { t: 0, v: t.multiplyScalar(v * 0.85).addScaledVector(out, v * 0.35).setY(3.4 + v * 0.28), r: new THREE.Vector3(4 + Math.random() * 4, 3, (Math.random() - 0.5) * 9) };

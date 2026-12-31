@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export const S = 20; // the bust is 20 units tall
 // Where the head is cut, from the hairline down to the chest
-export const CUTS = [0.86, 0.76, 0.655, 0.55, 0.405, 0.215, 0.09].map((v) => v * S);
+export const CUTS = [0.86, 0.76, 0.625, 0.55, 0.405, 0.215, 0.09].map((v) => v * S);
 export const RAYS = 180;
 
 // The model as plain numbers, 20 units tall, standing on zero

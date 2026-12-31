@@ -3,10 +3,11 @@ import { clamp, damp, tone } from '../../lib.jsx';
 import { Build, canvasTexture, rounded } from '../build.js';
 
 // In the mouth: three servers and two databases. Everything I say goes through them.
+// The mouth is not even: it has less room on the right, so its middle lies left of 0.
 const AT = {
-  you: [-1.75, 1.25, 3.05], guest: [1.75, 1.25, 3.05],
-  s0: [-2.75, 1.5, 0.2], s1: [0, 1.5, -0.1], s2: [2.75, 1.5, 0.2],
-  d0: [-1.55, 1.7, -3.1], d1: [1.55, 1.7, -3.1],
+  you: [-1.72, 1.25, 2.3], guest: [0.66, 1.25, 2.3],
+  s0: [-2.65, 1.5, -0.1], s1: [-0.25, 1.5, -0.4], s2: [2.15, 1.5, -0.1],
+  d0: [-1.5, 1.7, -2.8], d1: [1.4, 1.7, -2.8],
 };
 const NAMES = ['s0', 's1', 's2', 'd0', 'd1'];
 const LINES = ['hello??', 'is this on', 'test', 'test 2', 'why is it teal', 'brb', 'lol', 'server 3 says hi', '42', 'anyone here'];
