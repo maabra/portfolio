@@ -8,6 +8,7 @@ const COUNT = 13;
 const LINE = 0.62; // the red line, as part of the bottle's height
 const FROM = -1.05; // the belt leaves the machine on the right...
 const SPAN = Math.PI * 2 - 1.05; // ...and comes back on the left
+const SIDE = Math.PI / 3; // the eyes never turn further than this to the left or right
 const REAL = errors.flatMap((e) => (e[4] === null ? [] : [e[4]]));
 
 export function bottles(ctx) {
@@ -256,7 +257,7 @@ export function bottles(ctx) {
         }
       }
       // who gets looked at: the next low bottle, or the one the program is measuring
-      const open = line0.filter((q) => !q.fly && q.g.position.z > 0.4); // only what is in front of the face
+      const open = line0.filter((q) => !q.fly && eyes.every((e) => Math.abs(Math.atan2(q.g.position.x - e.g.position.x, q.g.position.z - e.g.position.z)) < SIDE)); // only what both eyes can reach
       let to = null;
       if (mode === 'program' && on) {
         to = open.filter((q) => !q.seen).sort((a, b) => b.s - a.s)[0];
@@ -278,6 +279,12 @@ export function bottles(ctx) {
       eyes.forEach((e, i) => {
         w.copy(goal).sub(e.g.position);
         const far = w.length();
+        const aside = Math.atan2(w.x, w.z);
+        if (Math.abs(aside) > SIDE) {
+          const flat = Math.hypot(w.x, w.z);
+          w.x = Math.sin(SIDE) * Math.sign(aside) * flat;
+          w.z = Math.cos(SIDE) * flat;
+        }
         e.to.setFromUnitVectors(z, w.normalize());
         e.ball.quaternion.slerp(e.to, 1 - Math.exp(-7 * dt));
         // lids open round the direction of view, so the eyes never stare
@@ -290,7 +297,7 @@ export function bottles(ctx) {
         e.low.rotation.set(Math.PI + lift * 0.75 - pitch * 0.25, yaw, 0, 'YXZ');
         beams[i].position.copy(e.g.position);
         beams[i].quaternion.copy(e.to);
-        beams[i].scale.set(1, 1, far);
+        if (to?.g) beams[i].scale.set(1, 1, far); // without a bottle the light fades where it was
         beams[i].visible = beamMat.opacity > 0.01;
       });
     },
