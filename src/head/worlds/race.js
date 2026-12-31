@@ -5,7 +5,7 @@ import { Build } from '../build.js';
 
 // Behind the forehead: the driving game runs round the brain all day.
 const N = 360;
-const SETUPS = { rubber: { grip: 15, gas: 7.5, top: 10.5 }, ice: { grip: 5.2, gas: 6, top: 10 }, rocket: { grip: 17, gas: 15, top: 17 } };
+const SETUPS = { rubber: { grip: 27, gas: 7.5, top: 10.5 }, ice: { grip: 11, gas: 6, top: 10 }, rocket: { grip: 33, gas: 15, top: 17 } };
 
 function brain() {
   const g = new THREE.SphereGeometry(1, 150, 96);
@@ -35,11 +35,16 @@ function brain() {
 export function race(ctx) {
   const { group, inner } = ctx;
   const rnd = seeded(8);
-  // the line: along the inside of the forehead, with three tight bends
+  // the line: along the inside of the forehead, with bends to both sides. First the narrowest place nearby,
+  // then the average of it twice: round everywhere and never over the edge. A bend tighter than half the
+  // road (0.86) would fold the asphalt over itself.
+  const near = (list, w, f) => list.map((_, i) => f(Array.from({ length: 2 * w + 1 }, (__, k) => list[(i + k - w + N) % N])));
+  const mean = (q) => q.reduce((a, b) => a + b) / q.length;
+  const edge = near(Array.from({ length: N }, (_, i) => inner((i / N) * Math.PI * 2) - 1.02), 24, (q) => Math.min(...q));
+  const calm = near(near(edge, 12, mean), 12, mean);
   const raw = Array.from({ length: N }, (_, i) => {
     const a = (i / N) * Math.PI * 2;
-    const pinch = Math.max(0, Math.sin(a * 3 + 1.1)) ** 2 * 1.45;
-    const r = inner(a) - 1.02 - pinch;
+    const r = calm[i] - 0.44 * (1 + Math.sin(a * 4 + 5.2));
     return new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
   });
   const P = raw.map((_, i) => {
@@ -95,11 +100,11 @@ export function race(ctx) {
     x.lineWidth = 0.035;
     for (let r = 0.4; r < 3.4; r += 0.26) { x.beginPath(); x.ellipse(0, -0.1, r, r * 1.15, 0, 0, 7); x.stroke(); }
   });
-  strip(-0.86, 0.86, 0.05, (k) => (Math.floor(k / 4) % 2 ? '#fff3df' : '#d2371f'));
+  strip(-0.86, 0.86, 0.04, (k) => (Math.floor(k / 4) % 2 ? '#fff3df' : '#d2371f'));
   strip(-0.7, 0.7, 0.07, '#3a3331');
-  strip(-0.05, 0.05, 0.085, '#0d0a08');
-  strip(-0.13, -0.08, 0.09, '#e9b45a');
-  strip(0.08, 0.13, 0.09, '#e9b45a');
+  strip(-0.05, 0.05, 0.095, '#0d0a08');
+  strip(-0.13, -0.08, 0.095, '#e9b45a');
+  strip(0.08, 0.13, 0.095, '#e9b45a');
 
   const b = new Build();
   // start line and gate
@@ -109,11 +114,11 @@ export function race(ctx) {
   for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) {
     const u = -0.61 + i * 0.175;
     const f = (k - 0.5) * 0.17;
-    b.box(0.17, 0.01, 0.16, (i + k) % 2 ? '#f8efe0' : '#161210', gx.x - T[s0].z * u + T[s0].x * f, 0.088, gx.z + T[s0].x * u + T[s0].z * f, { ry });
+    b.box(0.17, 0.01, 0.16, (i + k) % 2 ? '#f8efe0' : '#161210', gx.x - T[s0].z * u + T[s0].x * f, 0.11, gx.z + T[s0].x * u + T[s0].z * f, { ry });
   }
   // tyres on the outside of the bends
   for (let i = 0; i < N; i += 5) {
-    if (Math.abs(K[i]) < 0.33) continue;
+    if (Math.abs(K[i]) < 0.5) continue;
     const side = K[i] > 0 ? 1 : -1;
     const x = P[i].x + T[i].z * side * 1.02;
     const z = P[i].z - T[i].x * side * 1.02;
@@ -180,11 +185,13 @@ export function race(ctx) {
   let touched = false;
   let lap = 0;
   let laps = 0;
+  let whole = false; // a lap only counts from the start line
   let best = 0;
   let last = 0;
   let offs = 0;
   let fly = null;
   let lean = 0;
+  let slip = 0; // seconds over the limit, a short slide is forgiven
   let hum = null;
   const tell = () => ctx.state({ laps, best, last, offs, off: !!fly, going: touched });
   const at = (f, a) => {
@@ -226,13 +233,14 @@ export function race(ctx) {
         if (value && !touched) {
           touched = true;
           lap = 0;
+          whole = false;
           laps = 0;
           offs = 0;
           motor(true);
         }
         gas = value;
       }
-      if (what === 'setup') { set = SETUPS[value]; best = 0; last = 0; laps = 0; offs = 0; }
+      if (what === 'setup') { set = SETUPS[value]; whole = false; best = 0; last = 0; laps = 0; offs = 0; }
       tell();
     },
     tap() {},
@@ -257,7 +265,7 @@ export function race(ctx) {
         const s1 = s + (v * dt) / L[Math.floor(s) % N];
         if (touched) lap += dt;
         if ((s < s0 && s1 >= s0) || (s < s0 + N && s1 >= s0 + N)) {
-          if (touched && lap > 1.5) {
+          if (touched && whole) {
             laps++;
             last = lap;
             if (!best || lap < best) {
@@ -266,6 +274,7 @@ export function race(ctx) {
             } else tone(660, 0.2, { type: 'triangle', vol: 0.08 });
             tell();
           }
+          whole = touched;
           lap = 0;
         }
         s = s1 % N;
@@ -275,11 +284,13 @@ export function race(ctx) {
         const kk = K[Math.floor(s) % N];
         lean = damp(lean, clamp(pull / set.grip) * -Math.sign(kk), 9, dt);
         if (pull > set.grip * 0.72 && Math.random() < 0.6) puff(p, 0, 0);
-        car.position.set(p.x, 0.09, p.z);
+        car.position.set(p.x, 0.1, p.z);
         car.rotation.set(0, Math.atan2(t.x, t.z) + lean * 0.42, 0);
         shell.rotation.set(-(push ? 0.03 : -0.02), 0, lean * 0.16);
         shell.position.y = ride + Math.abs(lean * 0.16) * half + Math.abs(Math.sin(time * 26)) * 0.008 * Math.min(1, v);
-        if (touched && pull > set.grip) {
+        slip = pull > set.grip ? slip + dt : 0;
+        if (touched && slip > 0.2) {
+          slip = 0;
           const out = new THREE.Vector3(t.z, 0, -t.x).multiplyScalar(Math.sign(kk));
           fly = { t: 0, v: t.multiplyScalar(v * 0.85).addScaledVector(out, v * 0.35).setY(3.4 + v * 0.28), r: new THREE.Vector3(4 + Math.random() * 4, 3, (Math.random() - 0.5) * 9) };
           offs++;
@@ -306,6 +317,7 @@ export function race(ctx) {
           fly = null;
           v = 0;
           lap = 0;
+          whole = false;
           s = (s0 - 14 + N) % N;
           shell.rotation.set(0, 0, 0);
           clink(0.4);
