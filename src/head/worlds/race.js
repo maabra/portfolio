@@ -149,7 +149,9 @@ export function race(ctx) {
   car.add(shell);
   group.add(car);
   let wheels = [];
+  let freeze = null;
   let ride = 0; // from the middle of the model down to the bottom of its tyres
+  const skin = []; // its paint, so it can freeze over
   let half = 0; // half its width, a leaning car must not press its tyres into the road
   loadModel('toy-car').then((m) => {
     m.scale.setScalar(0.56);
@@ -160,8 +162,94 @@ export function race(ctx) {
       if (o.isMesh) o.castShadow = true;
       if (/^Wheel[AB]_/.test(o.name)) wheels.push(o);
     });
+    const seen = new Set();
+    m.traverse((o) => {
+      const a = o.isMesh && o.material;
+      if (!a || seen.has(a)) return;
+      seen.add(a);
+      skin.push({ m: a, c: a.color.clone(), r: a.roughness, k: /Body|Satin|Smoke|Dark|Seam|Plate/.test(a.name) ? 0.86 : /Glass/.test(a.name) ? 0.5 : 0.28 });
+    });
+    freeze(m);
     shell.add(m);
   });
+  // what the tyres bring with them: snow and icicles, or a rocket on the roof
+  const extra = { ice: new THREE.Group(), rocket: new THREE.Group() };
+  {
+    const lay = (at, w, d, thick) => { // a blanket of snow that follows the metal underneath
+      const R = 9;
+      const A = 28;
+      const p = [];
+      const idx = [];
+      for (let i = 0; i <= R; i++) for (let k = 0; k < A; k++) {
+        const q = i / R;
+        const a = (k / A) * Math.PI * 2;
+        const e = q * (1 + Math.sin(a * 5 + at[0] * 9) * 0.05 * q);
+        const x = at[0] + Math.cos(a) * w * e;
+        const z = at[1] + Math.sin(a) * d * e;
+        p.push(x, (down(x, z) ?? p.at(-2) ?? 0) + thick * Math.sqrt(1 - q ** 3) - (i === R ? 0.012 : 0), z);
+        const n = (k + 1) % A;
+        if (i < R) idx.push(i * A + k, i * A + n, (i + 1) * A + k, i * A + n, (i + 1) * A + n, (i + 1) * A + k);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, ctx.std({ color: 0xffffff, vertexColors: false, roughness: 0.95, side: THREE.DoubleSide }));
+      mesh.receiveShadow = true;
+      return mesh;
+    };
+    let down = null;
+    freeze = (model) => {
+      model.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster();
+      const meet = (from, to) => { ray.set(new THREE.Vector3(...from), new THREE.Vector3(...to)); return ray.intersectObject(model, true)[0]?.point; };
+      down = (x, z) => meet([x, 3, z], [0, -1, 0])?.y;
+      const ice = new Build();
+      // every icicle starts a little inside the panel it hangs from
+      const drop = (from, to, h) => {
+        const q = meet(from, to);
+        if (!q) return;
+        q.addScaledVector(new THREE.Vector3(...to), 0.012);
+        ice.add(new THREE.ConeGeometry(0.034, h, 6).rotateX(Math.PI).translate(0, 0.02 - h / 2, 0), '#c8f0ff', q.x, q.y, q.z);
+      };
+      for (const k of [-1, 1]) for (let i = 0; i < 6; i++) drop([k * 3, 0.36, -0.34 + i * 0.09], [-k, 0, 0], 0.1 + ((i * 7) % 5) * 0.025);
+      for (let i = 0; i < 8; i++) {
+        drop([-0.35 + i * 0.1, -0.12, 3], [0, 0, -1], 0.1 + ((i * 5) % 4) * 0.035);
+        drop([-0.35 + i * 0.1, -0.1, -3], [0, 0, 1], 0.1 + ((i * 3) % 4) * 0.035);
+      }
+      // frozen lumps, half sunk into the tailgate
+      for (const [x, y, z] of [[-0.2, 0.12, 0.075], [0.16, 0.16, 0.095], [-0.02, 0.06, 0.06]]) {
+        const q = meet([x, y, -3], [0, 0, 1]);
+        if (q) ice.add(new THREE.OctahedronGeometry(z, 0), '#aee6ff', q.x, q.y, q.z, { ry: x * 5, sy: 1.4 });
+      }
+      extra.ice.add(lay([0, -0.12], 0.27, 0.25, 0.075), lay([0, 0.52], 0.27, 0.13, 0.05),
+        ice.mesh(ctx.phys({ roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.86, emissive: 0x3aa6e0, emissiveIntensity: 0.25 })));
+    };
+    const b = new Build();
+    const lie = { rx: -Math.PI / 2 }; // cylinders lie along the car, their top points back
+    b.cyl(0.17, 0.72, '#e2492a', 0, 0.7, 0.2, { ...lie, seg: 24 }).cyl(0.178, 0.1, '#fff3df', 0, 0.7, 0.1, { ...lie, seg: 24 }).cyl(0.178, 0.06, '#fff3df', 0, 0.7, -0.3, { ...lie, seg: 24 });
+    b.add(new THREE.SphereGeometry(0.17, 24, 14), '#fff3df', 0, 0.7, 0.2, { sz: 1.9 });
+    b.cyl(0.11, 0.16, '#4a4d55', 0, 0.7, -0.5, { ...lie, r2: 0.17, seg: 24 });
+    for (let i = 0; i < 3; i++) { const q = i * 2.094 + Math.PI / 2; b.box(0.035, 0.2, 0.3, '#f0c477', Math.cos(q) * 0.14, 0.7 + Math.sin(q) * 0.14, -0.4, { rz: q - Math.PI / 2 }); }
+    b.box(0.34, 0.12, 0.1, '#3a3d44', 0, 0.43, 0.02).box(0.34, 0.12, 0.1, '#3a3d44', 0, 0.43, -0.26);
+    for (const k of [-1, 1]) b.cyl(0.075, 0.4, '#d8dbe0', k * 0.5, -0.12, 0.12, { ...lie, seg: 16 }).add(new THREE.SphereGeometry(0.075, 16, 10), '#e2492a', k * 0.5, -0.12, 0.12, { sz: 1.8 }).cyl(0.05, 0.08, '#4a4d55', k * 0.5, -0.12, -0.27, { ...lie, r2: 0.08, seg: 16 });
+    extra.rocket.add(b.mesh(ctx.std({ roughness: 0.35, metalness: 0.15 })));
+  }
+  const flames = [[0, 0.7, -0.64, 1], [-0.5, -0.12, -0.35, 0.45], [0.5, -0.12, -0.35, 0.45]].map(([x, y, z, s]) => {
+    const g = new THREE.Group();
+    for (const [r, h, col] of [[0.16, 1.5, [1, 0.24, 0.02]], [0.095, 0.9, [1, 0.72, 0.16]]]) {
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 18, 1, true).translate(0, h / 2, 0).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      g.add(m);
+    }
+    g.position.set(x, y, z);
+    g.userData.s = s;
+    extra.rocket.add(g);
+    return g;
+  });
+  shell.add(extra.ice, extra.rocket);
+  const grown = { ice: 0, rocket: 0 };
+  let burn = 0;
+  const FROST = new THREE.Color(0x6cc4f7);
 
   // dust
   const DUST = 40;
@@ -178,6 +266,7 @@ export function race(ctx) {
     q.v.set(vx + Math.random() - 0.5, 0.6 + Math.random() * 0.6, vz + Math.random() - 0.5);
   };
 
+  let kind = 'rubber';
   let set = SETUPS.rubber;
   let s = s0; // place on the line, in samples
   let v = 0;
@@ -240,7 +329,7 @@ export function race(ctx) {
         }
         gas = value;
       }
-      if (what === 'setup') { set = SETUPS[value]; whole = false; best = 0; last = 0; laps = 0; offs = 0; }
+      if (what === 'setup') { kind = value; set = SETUPS[value]; dust.material.color.set({ rubber: 0xffe9c4, ice: 0xe4f7ff, rocket: 0xffb070 }[value]); whole = false; best = 0; last = 0; laps = 0; offs = 0; }
       tell();
     },
     tap() {},
@@ -331,6 +420,18 @@ export function race(ctx) {
         hum.f.frequency.setTargetAtTime(260 + v * 90 + (gas ? 300 : 0), hum.a.currentTime, 0.05);
         hum.g.gain.setTargetAtTime(fly ? 0 : 0.012 + (gas ? 0.028 : 0) + v * 0.0012, hum.a.currentTime, 0.06);
       }
+      for (const q in extra) {
+        grown[q] = damp(grown[q], kind === q ? 1 : 0, 9, dt);
+        extra[q].visible = grown[q] > 0.01;
+        extra[q].scale.setScalar(Math.max(0.001, grown[q] * (1 + Math.sin(grown[q] * Math.PI) * 0.25)));
+      }
+      for (const q of skin) {
+        q.m.color.copy(q.c).lerp(FROST, q.k * grown.ice);
+        q.m.roughness = q.r + (0.07 - q.r) * grown.ice * q.k;
+      }
+      burn = damp(burn, fly ? 0 : gas ? 1 : 0.22, 10, dt);
+      flames.forEach((q, i) => q.scale.set(1, 1, q.userData.s * (0.15 + burn) * (0.85 + Math.sin(time * 47 + i * 2) * 0.15)).setX(q.userData.s * (0.7 + burn * 0.3)).setY(q.userData.s * (0.7 + burn * 0.3)));
+      if (kind === 'rocket' && gas && !fly && Math.random() < 0.5) puff(car.position, 0, 0);
       const beat = 1 + Math.max(0, Math.sin(time * (2.4 + v * 0.7))) ** 6 * (0.015 + v * 0.0035);
       mind.scale.set(1.62 * beat, 1.62 * beat, 1.62 * beat);
       mind.rotation.y = Math.sin(time * 0.25) * 0.12;

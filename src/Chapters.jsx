@@ -143,11 +143,11 @@ const ChatStory = ({ t }) => (
 
 // ---------- 6: on the shoulders ----------
 export const SITES = (t) => [
-  { name: 'Vila Sanja', url: 'www.vilasanja.com', code: 'vila-sanja-web', text: t('The apartments I manage in Premantura. English, Croatian and German live in one file. A Python script shrinks the photos so the page opens fast on a phone.', 'Apartmani koje vodim u Premanturi. Engleski, hrvatski i njemački žive u jednoj datoteci, a Python skripta smanjuje slike da se stranica na mobitelu otvori brzo.') },
-  { name: 'Matej’s Angels', url: 'www.matejsangels.com', code: 'matejs-angels-web', text: t('My kennel. Each English page knows its Croatian twin. If I change one and forget the other, the build stops and tells me.', 'Moja uzgajivačnica. Svaka engleska stranica zna svoju hrvatsku blizanku. Ako jednu promijenim, a drugu zaboravim, izrada stane i javi mi.') },
-  { name: 'A.S. Metal', url: 'www.asmetal.hr', code: 'testasmetal', text: t('A metalwork shop from Pula. Seven plain HTML pages and two small scripts. It did not need more, so it did not get more.', 'Bravarija iz Pule. Sedam običnih HTML stranica i dvije male skripte. Više joj nije trebalo pa više nije ni dobila.') },
+  { name: 'Vila Sanja', shots: 'vila', url: 'www.vilasanja.com', code: 'vila-sanja-web', text: t('The apartments I manage in Premantura. English, Croatian and German live in one file. A Python script shrinks the photos so the page opens fast on a phone.', 'Apartmani koje vodim u Premanturi. Engleski, hrvatski i njemački žive u jednoj datoteci, a Python skripta smanjuje slike da se stranica na mobitelu otvori brzo.') },
+  { name: 'Matej’s Angels', shots: 'angels', url: 'www.matejsangels.com', code: 'matejs-angels-web', text: t('My kennel. Each English page knows its Croatian twin. If I change one and forget the other, the build stops and tells me.', 'Moja uzgajivačnica. Svaka engleska stranica zna svoju hrvatsku blizanku. Ako jednu promijenim, a drugu zaboravim, izrada stane i javi mi.') },
+  { name: 'A.S. Metal', shots: 'metal', url: 'www.asmetal.hr', code: 'testasmetal', text: t('A metalwork shop from Pula. Seven plain HTML pages and two small scripts. It did not need more, so it did not get more.', 'Bravarija iz Pule. Sedam običnih HTML stranica i dvije male skripte. Više joj nije trebalo pa više nije ni dobila.') },
 ];
-function Sites({ t, s, act }) {
+function Sites({ t, s, act, more }) {
   const on = s.on ?? 0;
   const list = SITES(t);
   const x = list[on];
@@ -156,8 +156,25 @@ function Sites({ t, s, act }) {
       <p>{t('Three websites that real people use to book a room, meet a dog and ask for a new gate.', 'Tri stranice preko kojih pravi ljudi rezerviraju sobu, upoznaju psa i traže novu ogradu.')}</p>
       <Pick label={t('Websites', 'Web stranice')} value={on} onPick={(i) => act('pick', i)} items={list.map((q, i) => [i, q.name])} />
       <p className="note" key={x.name}>{x.text}</p>
-      <div className="keys"><a className="key" href={`https://${x.url}`} target="_blank" rel="noreferrer">{x.url}</a></div>
+      <div className="keys"><a className="key" href={`https://${x.url}`} target="_blank" rel="noreferrer">{x.url}</a><button type="button" className="key thin" onClick={more}>{t('Preview', 'Pregled')}</button></div>
       <Links><Out href={GH + x.code}>{t('Code', 'Kod')}</Out></Links>
+    </>
+  );
+}
+function SitesStory({ t, s }) {
+  const [on, setOn] = useState(s.on ?? 0);
+  const [page, setPage] = useState(0);
+  const list = SITES(t);
+  const x = list[on];
+  return (
+    <>
+      <Pick label={t('Websites', 'Web stranice')} value={on} onPick={(i) => { setOn(i); setPage(0); }} items={list.map((q, i) => [i, q.name])} />
+      <div className="devices" key={x.shots}>
+        <figure className="desktop"><div><i /><i /><i /><span>{x.url}</span></div><img src={asset(`web/${x.shots}${page}.webp`)} width="1100" height="688" alt={t(`${x.name} on a computer`, `${x.name} na računalu`)} /></figure>
+        <figure className="phone"><img src={asset(`web/${x.shots}m.webp`)} width="420" height="840" alt={t(`${x.name} on a phone`, `${x.name} na mobitelu`)} /></figure>
+      </div>
+      <div className="pages" role="group" aria-label={t('Pages', 'Stranice')}>{[0, 1, 2].map((n) => <button key={n} type="button" aria-pressed={n === page} aria-label={t(`Page ${n + 1}`, `Stranica ${n + 1}`)} onClick={() => setPage(n)}><img src={asset(`web/${x.shots}${n}.webp`)} alt="" /></button>)}</div>
+      <div className="keys"><a className="key" href={`https://${x.url}`} target="_blank" rel="noreferrer">{t('Open the real one', 'Otvori pravu')}</a></div>
     </>
   );
 }
@@ -198,6 +215,6 @@ export const CHAPTERS = [
   { id: 'bottles', name: (t) => t('Bottle levels', 'Razina u boci'), Body: Bottles, Story: BottlesStory },
   { id: 'melodies', name: (t) => t('Melodies', 'Melodije'), Body: Pipes, Story: PipesStory },
   { id: 'chat', name: () => 'Chatakadabra', Body: Chat, Story: ChatStory },
-  { id: 'websites', name: (t) => t('Three websites', 'Tri stranice'), Body: Sites },
+  { id: 'websites', name: (t) => t('Three websites', 'Tri stranice'), Body: Sites, Story: SitesStory, wide: true },
   { id: 'small', name: (t) => t('Smaller things', 'Manje stvari'), Body: Pocket },
 ];

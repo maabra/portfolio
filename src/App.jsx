@@ -33,7 +33,7 @@ function Head({ lang, setLang }) {
   useEffect(() => {
     const s = mountStage(canvas.current, {
       onReady: () => { setReady(true); s.start(); },
-      onState: (i, v) => setStates((o) => ({ ...o, [i]: v })),
+      onState: (i, v) => { setStates((o) => ({ ...o, [i]: v })); if (v.sheet) setSheet(i); },
     });
     stage.current = s;
     const el = view.current;
@@ -109,11 +109,11 @@ function Head({ lang, setLang }) {
         <ol>{names.map((n, i) => <li key={i} style={{ '--i': i }}><button type="button" aria-current={i === now} onClick={() => go(i)}>{n}</button></li>)}</ol>
       </nav>
       {Sheet && (
-        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setSheet(null)} role="dialog" aria-modal="true" aria-label={CHAPTERS[sheet].name(t)}>
+        <div className={`sheet ${CHAPTERS[sheet].wide ? 'wide' : ''}`} onClick={(e) => e.target === e.currentTarget && setSheet(null)} role="dialog" aria-modal="true" aria-label={CHAPTERS[sheet].name(t)}>
           <article>
             <button type="button" className="close" autoFocus onClick={() => setSheet(null)}>{t('Close', 'Zatvori')}</button>
             <h2>{CHAPTERS[sheet].name(t)}</h2>
-            <Sheet t={t} />
+            <Sheet t={t} s={states[sheet] ?? {}} />
           </article>
         </div>
       )}

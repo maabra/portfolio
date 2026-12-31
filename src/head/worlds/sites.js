@@ -85,7 +85,7 @@ export function sites(ctx) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     const g = new THREE.Group();
-    g.position.set(0, 0, i === 1 ? -2.75 : -2.1);
+    g.position.set(i === 1 ? 0.37 : 0, 0, i === 1 ? -2.75 : -2.1); // the middle one stands halfway between the others
     g.rotation.x = -0.12;
     const b = new Build().cyl(0.11, 1.9, '#5a2f17', -1.5, 0, 0).cyl(0.11, 1.9, '#5a2f17', 1.5, 0, 0).soft(4.7, 2.98, 0.22, 0.1, '#f0c477', 0, 1.55, 0);
     g.add(b.mesh(paint));
@@ -93,6 +93,7 @@ export function sites(ctx) {
     m.material.color.setScalar(0.92);
     m.position.set(0, 3.04, 0.13);
     g.add(m);
+    ctx.tap(m, `board${i}`); // opens the large preview
     spots[i].add(g);
     return g;
   });
@@ -178,7 +179,7 @@ export function sites(ctx) {
 
   const none = new THREE.MeshBasicMaterial({ visible: false });
   X.forEach((x, i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(i === 1 ? 4.6 : 3.9, 5, 7).translate(0, 2.2, 0), none);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(i === 1 ? 4.6 : 3.9, 1.7, 7).translate(0, 0.7, 0), none);
     m.position.x = x;
     group.add(m);
     ctx.tap(m, i);
@@ -200,11 +201,16 @@ export function sites(ctx) {
     if (i === 2) strike = 0;
     ctx.state({ on });
   };
+  const tap = (i) => {
+    const board = String(i).startsWith('board');
+    pick(board ? +i.slice(5) : i);
+    if (board) ctx.state({ on, sheet: true });
+  };
   return {
     pitch: 0.6,
     look: (wide) => (wide ? { x: X[on] * 0.1, w: 18.4, h: 8 } : { x: X[on], w: 5.4, h: 7.4 }),
     act(what, i) { if (what === 'pick') pick(i); },
-    tap: pick,
+    tap,
     active(v) { if (v) ctx.state({ on }); },
     tick(dt, time) {
       hop = hop.map((h) => Math.max(0, h - dt * 1.8));
