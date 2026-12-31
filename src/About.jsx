@@ -26,8 +26,8 @@ export default function About() {
   return (
     <div className="about">
       <div className="who">
-        <h2>{t('Who made this', 'Tko je ovo napravio')}</h2>
-        <p>{t('I finished computer science in Pula, published two papers on computer vision and run two small businesses beside the code. So I am used to talking with people and to fixing whatever breaks.', 'Završio sam računarstvo u Puli, objavio dva rada iz računalnog vida i uz kod vodim dva mala posla. Zato sam navikao na razgovor s ljudima i na popravljanje svega što se pokvari.')}</p>
+        <h2>{t('Who made this?', 'Tko je ovo napravio?')}</h2>
+        <p>{t('I’m Matej. I finished computer science in Pula, published two papers on computer vision and run two small businesses beside the code. So I am used to talking with people and to fixing whatever breaks. This 3D model is actually a model of a 3D print of my head!', 'Ja sam Matej. Završio sam računarstvo u Puli, objavio dva rada iz računalnog vida i uz kod vodim dva mala posla. Zato sam navikao na razgovor s ljudima i na popravljanje svega što se pokvari. Ovaj 3D model je zapravo model 3D printa moje glave!')}</p>
         <button type="button" className="mail" onClick={copy}><span>{MAIL}</span><em>{copied ? t('Copied', 'Kopirano') : t('Tap to copy', 'Dodirni za kopiranje')}</em></button>
         <div className="keys">
           <a className="key" href={`mailto:${MAIL}`}>{t('Write to me', 'Piši mi')}</a>
