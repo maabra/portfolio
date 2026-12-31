@@ -259,11 +259,14 @@ export function bottles(ctx) {
       // who gets looked at: the next low bottle, or the one the program is measuring
       const open = line0.filter((q) => !q.fly && eyes.every((e) => Math.abs(Math.atan2(q.g.position.x - e.g.position.x, q.g.position.z - e.g.position.z)) < SIDE)); // only what both eyes can reach
       let to = null;
+      let seen = true; // in reach of the eyes
       if (mode === 'program' && on) {
-        to = open.filter((q) => !q.seen).sort((a, b) => b.s - a.s)[0];
+        // what already went past the eyes is judged as well, quickly and without the light
+        to = line0.filter((q) => !q.fly && !q.seen && (q.s > 0.5 || open.includes(q))).sort((a, b) => b.s - a.s)[0];
+        seen = open.includes(to);
         if (to !== watch) ray = 0;
         ray += dt;
-        if (to && ray > 0.85) {
+        if (to && ray > (seen ? 0.85 : 0.3)) {
           to.seen = true;
           if (to.est < LINE * 100) kick(to, program);
           else if (to.low) { program.bad++; note = 'missed'; tell(); }
@@ -271,7 +274,7 @@ export function bottles(ctx) {
       } else to = pointer ?? open.filter((q) => q.low).sort((a, b) => b.s - a.s)[0] ?? open[0];
       watch = to;
       const goal = to?.g ? v.copy(to.g.position).setY(mode === 'program' ? 1.2 : 2.7) : to ? v.copy(to) : v.set(0, 1.5, 9);
-      const beam = mode === 'program' && on && to?.g ? smooth(0, 0.3, ray) * 0.4 : 0;
+      const beam = mode === 'program' && on && seen && to?.g ? smooth(0, 0.3, ray) * 0.4 : 0;
       beamMat.opacity = damp(beamMat.opacity, beam, 12, dt);
       blink -= dt;
       if (blink < -0.16) blink = 2 + Math.random() * 3.5;
@@ -297,7 +300,7 @@ export function bottles(ctx) {
         e.low.rotation.set(Math.PI + lift * 0.75 - pitch * 0.25, yaw, 0, 'YXZ');
         beams[i].position.copy(e.g.position);
         beams[i].quaternion.copy(e.to);
-        if (to?.g) beams[i].scale.set(1, 1, far); // without a bottle the light fades where it was
+        if (seen && to?.g) beams[i].scale.set(1, 1, far); // without a bottle the light fades where it was
         beams[i].visible = beamMat.opacity > 0.01;
       });
     },
