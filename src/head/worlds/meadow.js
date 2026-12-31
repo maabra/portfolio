@@ -67,9 +67,7 @@ export function meadow(ctx) {
     b.cyl(0.12 * s, 0.7 * s, '#7a4a24', x, 0, z, { r2: 0.08 * s, seg: 8 });
     b.ball(0.52 * s, '#4c8b35', x, 1.0 * s, z).ball(0.4 * s, '#6aa63f', x + 0.28 * s, 1.22 * s, z + 0.1).ball(0.36 * s, '#8fbf4c', x - 0.2 * s, 1.4 * s, z + 0.05);
   };
-  tree(-1.05, 0.7, 1.25);
-  tree(-2.05, 0.75, 1.45);
-  tree(-2.55, 0.6, 1);
+  tree(-Math.PI / 2, 0.75, 1.4); // in the gap between the two top cards
   tree(-0.55, 0.6, 0.95);
   for (const [a, s] of [[0.75, 1], [2.5, 1.2], [2.66, 0.7]]) {
     const [x, z] = spot(a, 0.55);
@@ -175,7 +173,7 @@ export function meadow(ctx) {
     table.forEach((c, i) => {
       const o = SLOTS[i];
       c.face.geometry = faceGeo[D.cards[i].id];
-      c.to.set((o.x - 2) * W * 1.06, 0.16 + o.row * 0.11, -2.35 + o.y * H * 1.0);
+      c.to.set((o.x - 2) * W * 1.06 + 0.12, 0.16 + o.row * 0.11, -1.93 + o.row * 0.88); // the top row stays inside the edge
       c.position.set(-0.85, 0.6, 2.12);
       c.wait = 0.05 * i;
       c.flip = 0;
