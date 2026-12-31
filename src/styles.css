@@ -157,7 +157,7 @@ img, canvas, video { display: block; }
 .works-with p { margin-bottom: 0.7em; }
 
 /* ---------- waiting ---------- */
-.wait { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; gap: 18px; background: var(--ink); transition: opacity 0.9s, visibility 0.9s; }
+.wait { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--ink); transition: opacity 0.9s, visibility 0.9s; }
 .ready .wait { opacity: 0; visibility: hidden; }
 .wait i { width: 150px; height: 150px; background: repeating-linear-gradient(0deg, var(--brass) 0 3px, transparent 3px 5px); mask: radial-gradient(ellipse 36% 48% at 50% 50%, #000 98%, transparent); -webkit-mask: radial-gradient(ellipse 36% 48% at 50% 50%, #000 98%, transparent); animation: print 2.4s steps(30) infinite; }
 .wait p { text-align: center; }
@@ -174,7 +174,8 @@ img, canvas, video { display: block; }
   .who { justify-content: flex-end; padding-bottom: 5dvh; }
   .about h2 { font-size: clamp(36px, 10vw, 96px); margin-bottom: 0.2em; }
   .mail { font-size: clamp(19px, 5vw, 44px); margin-top: 14px; }
-  .hero .words { justify-content: center; }
+  .hero .words { width: 100%; align-items: center; justify-content: center; text-align: center; }
+  .hero p { text-wrap: balance; }
   .hero h1 { font-size: clamp(50px, 15.2vw, 146px); }
 }
 @media (max-aspect-ratio: 105/100) and (min-width: 700px) {

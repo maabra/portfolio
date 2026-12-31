@@ -71,17 +71,23 @@ export function bottles(ctx) {
   for (let a = -Math.PI; a < 0; a += 0.02) if (Math.abs(Math.cos(a) * inner(a)) < lid.w / 2 + 0.1) back = Math.max(back, Math.sin(a) * inner(a));
   const mid = back + 0.08 + lid.d / 2;
   const face = mid + 0.8;
-  b.soft(3.85, 2.9, 1.6, 0.35, '#c8452b', 0, 0, mid);
-  b.soft(lid.w, 0.3, lid.d, 0.12, '#f2d9a4', 0, 2.86, mid);
-  b.cyl(0.42, 0.9, '#e7b45c', -1.05, 3.1, mid, { r2: 0.3 }).cyl(0.55, 0.16, '#f2d9a4', -1.05, 3.95, mid);
-  b.cyl(0.42, 0.55, '#e7b45c', 1.05, 3.1, mid, { r2: 0.42 }).ball(0.42, '#7cc3b5', 1.05, 3.65, mid);
-  for (let i = 0; i < 5; i++) b.ball(0.09, ['#ffd873', '#7cc3b5', '#ffd873', '#f2d9a4', '#7cc3b5'][i], -0.7 + i * 0.35, 2.35, face, { sz: 0.6 });
+  b.soft(3.85, 3.1, 1.6, 0.35, '#c8452b', 0, 0, mid);
+  b.soft(lid.w, 0.3, lid.d, 0.12, '#f2d9a4', 0, 3.06, mid);
+  b.cyl(0.42, 0.9, '#e7b45c', -1.05, 3.3, mid, { r2: 0.3 }).cyl(0.55, 0.16, '#f2d9a4', -1.05, 4.15, mid);
+  b.cyl(0.42, 0.55, '#e7b45c', 1.05, 3.3, mid, { r2: 0.42 }).ball(0.42, '#7cc3b5', 1.05, 3.85, mid);
+  for (let i = 0; i < 5; i++) b.ball(0.09, ['#ffd873', '#7cc3b5', '#ffd873', '#f2d9a4', '#7cc3b5'][i], -0.7 + i * 0.35, 2.5, face, { sz: 0.6 });
   b.ring(0.62, 0.09, '#f2d9a4', 0, 1.35, face).cyl(0.6, 0.06, '#2a1a10', 0, 1.35, face - 0.02, { rx: Math.PI / 2 });
   for (const k of [-1, 1]) {
     const a = k > 0 ? FROM + 0.14 : FROM + SPAN - 0.14;
     const p = at(a);
     const ry = -a;
-    b.soft(1.75, 2.45, 0.36, 0.3, '#a5341f', p.x, 0.02, p.z, { ry }).box(1.16, 1.85, 0.4, '#1c100a', p.x, 0.5, p.z, { ry });
+    // high enough for a whole bottle, cap included
+    b.soft(1.75, 3.02, 0.36, 0.3, '#a5341f', p.x, 0.02, p.z, { ry }).box(1.16, 2.24, 0.4, '#1c100a', p.x, 0.5, p.z, { ry });
+    // the housing between gate and machine, where the bottles appear and disappear
+    const near = at(a, 0, -0.8);
+    const far = at(a, 0, 0.8);
+    const plan = new THREE.Shape([[k * 1.7, face - 0.12], [near.x, near.z], [far.x, far.z], [k * 1.7, mid - (k > 0 ? 1 : 0.76)]].map(([x, z]) => new THREE.Vector2(x, -z)));
+    b.add(new THREE.ExtrudeGeometry(plan, { depth: 2.82, bevelSize: 0.05, bevelThickness: 0.05, bevelOffset: -0.05, bevelSegments: 2 }).translate(0, 0, 0.05).rotateX(-Math.PI / 2), '#c8452b');
   }
   // legs of the belt
   for (let i = 0; i < 16; i++) { const p = at((i / 16) * 6.283, 0, -0.66); b.cyl(0.07, 0.5, '#8a5a26', p.x, 0, p.z, { seg: 8 }); }

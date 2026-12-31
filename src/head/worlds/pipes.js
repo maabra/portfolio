@@ -43,14 +43,22 @@ export function pipes(ctx) {
   const Z = (i) => -0.55 - Math.cos((i - 3.5) * 0.42) * 0.75;
   const H = (n) => 1 + (n - 60) * 0.155;
 
-  // horns, one for each ear
+  // horns, one for each ear: they face each other, and even the tallest pipe stands clear of them
   const b = new Build();
+  const BELL = 0.85;
+  const LEAN = 1.1;
+  const DEEP = 0.36; // the bottom of the throat and...
+  const RIM = 1.2; // ...the mouth, both along the axis of the horn
+  const axis = (k, d, v) => v.set(k * (4.5 + (RIM - d) * Math.sin(LEAN)), 3.9 - (RIM - d) * Math.cos(LEAN), -0.75);
   for (const k of [-1, 1]) {
-    const x = k * (inner(k > 0 ? 0 : Math.PI) - 0.55);
+    const x = k * (inner(k > 0 ? 0 : Math.PI) - 0.35);
+    const o = axis(k, 0, new THREE.Vector3());
+    const e = axis(k, -0.35, new THREE.Vector3());
+    const pose = { rz: k * LEAN, s: BELL };
     const pts = [[0.2, 0], [0.24, 0.5], [0.36, 0.9], [0.62, 1.22], [1.02, 1.42], [1.12, 1.4], [1.04, 1.36], [0.64, 1.14], [0.3, 0.8], [0.16, 0.4]];
-    b.lathe(pts, '#e9b45a', x + k * 0.12, 3.05, -0.75, { rz: k * 0.85 });
-    b.tube([[x + k * 0.1, 3.1, -0.75], [x + k * 0.34, 2.3, -0.8], [x + k * 0.05, 1.3, -0.9], [x + k * 0.2, 0, -0.9]], 0.2, '#c98a35');
-    b.cyl(0.55, 0.16, '#5a2415', x + k * 0.2, 0, -0.9).cyl(0.4, 0.14, '#e9b45a', x + k * 0.2, 0.16, -0.9);
+    b.lathe(pts, '#e9b45a', o.x, o.y, o.z, pose).lathe([[0.17, 0.42], [0, 0.42]], '#2a1206', o.x, o.y, o.z, pose);
+    b.tube([[o.x - k * 0.05, o.y + 0.02, o.z], [e.x, e.y - 0.04, -0.77], [e.x - k * 0.02, 2.35, -0.82], [x - k * 0.05, 1.2, -0.9], [x, 0, -0.9]], 0.18, '#c98a35');
+    b.cyl(0.55, 0.16, '#5a2415', x, 0, -0.9).cyl(0.4, 0.14, '#e9b45a', x, 0.16, -0.9);
   }
   b.soft(8.9, 0.34, 1.9, 0.15, '#4a1d10', 0, 0, -1.05);
   const horns = b.mesh(ctx.std({ metalness: 0.85, roughness: 0.3 }));
@@ -87,7 +95,7 @@ export function pipes(ctx) {
   pegs.castShadow = true;
   pegs.frustumCulled = false;
   group.add(pegs);
-  const place = Array.from({ length: 100 }, (_, i) => new THREE.Vector3(-3.42 + (i % 20) * 0.36, 0, 1.35 + Math.floor(i / 20) * 0.36));
+  const place = Array.from({ length: 100 }, (_, i) => new THREE.Vector3(-0.15 + ((i % 20) - 9.5) * 0.34, 0, 1.35 + Math.floor(i / 20) * 0.36));
   const pegH = new Float32Array(100).fill(0.12);
   const pegTo = new Float32Array(100).fill(0.12);
   const strong = new THREE.Color('#ffd06a');
@@ -136,12 +144,32 @@ export function pipes(ctx) {
     s.forEach((v, i) => (pegTo[i] = 0.1 + ((v - lo) / (hi - lo || 1)) * 0.75));
     m = [...pop[s.indexOf(hi)]];
   };
-  const mouthL = new THREE.Vector3(-(inner(Math.PI) - 0.4) - 0.3, 3.9, -0.75);
-  const mouthR = new THREE.Vector3(inner(0) - 0.4 + 0.3, 3.9, -0.75);
-  const top = (i, v) => (i < 0 ? v.copy(mouthL) : i > 7 ? v.copy(mouthR) : v.set(X(i), 0.3 + all[i].y + 0.4, Z(i)));
+  const top = (i, v) => v.set(X(i), 0.3 + all[i].y + 0.4, Z(i));
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
   const M = new THREE.Matrix4();
+  // the way between the throat of a horn (u = 0) and the pipe next to it (u = 1)
+  const FLY = 1.4; // beats
+  const OUT = 0.3; // this part of it inside the horn
+  const BORE = [[0.36, 0.1], [0.68, 0.24], [0.97, 0.45], [1.1, 1]]; // how big the ball may be how far up the horn
+  const through = (k, u) => {
+    let size = 0.33;
+    if (u < OUT) {
+      const d = DEEP + (RIM - DEEP) * (u / OUT);
+      axis(k, d, ball.position);
+      const n = Math.max(1, BORE.findIndex((p) => p[0] >= d));
+      const [[d0, r0], [d1, r1]] = d > 1.1 ? [[0, 1], [9, 1]] : [BORE[n - 1], BORE[n]];
+      size = Math.min(size, r0 + ((r1 - r0) * (d - d0)) / (d1 - d0));
+    } else {
+      const t = (u - OUT) / (1 - OUT);
+      axis(k, RIM, A);
+      top(k < 0 ? 0 : 7, B);
+      // leaves along the horn, steeper only for a pipe that is higher than the horn
+      const rise = Math.max(Math.abs(B.x - A.x) / Math.tan(LEAN), B.y - A.y + 0.6);
+      ball.position.lerpVectors(A, B, t).setY(A.y + rise * t - (rise - B.y + A.y) * t * t);
+    }
+    return size / 0.33;
+  };
   // a hundred of them after twenty rounds
   const rest = () => {
     let p = Array.from({ length: 100 }, () => Array.from({ length: 8 }, note));
@@ -159,7 +187,7 @@ export function pipes(ctx) {
         gen = undefined;
         pop = null;
         sound = true;
-        beat = -1.4;
+        beat = -1.6;
         rest();
       }
       if (what === 'evolve') {
@@ -191,7 +219,7 @@ export function pipes(ctx) {
           gen++;
           breed();
           if (sound && gen < 20) tone(200 + gen * 22, 0.06, { type: 'triangle', vol: 0.05 });
-          if (gen === 20) beat = -1.2;
+          if (gen === 20) beat = -1.6;
           tell();
         }
       }
@@ -202,16 +230,19 @@ export function pipes(ctx) {
         last = f;
         if (f >= 0 && f < 8 && on) ring(f);
       }
-      const i = clamp(f, -1, 8);
-      top(i, A);
-      top(Math.min(8, i + 1), B);
       const k = clamp(beat - f);
-      ball.position.lerpVectors(A, B, k);
-      ball.position.y += Math.sin(k * Math.PI) * (0.75 + Math.abs(A.y - B.y) * 0.25);
-      ball.visible = beat > -1 && beat < 8;
-      const sq = f >= 0 && k < 0.14 ? 1 - Math.sin((k / 0.14) * Math.PI) * 0.35 : 1;
-      ball.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
-      ball.rotation.z -= dt * 6;
+      let size = 1;
+      if (beat < 0) size = through(-1, clamp(1 + beat / FLY));
+      else if (beat >= 7) size = through(1, clamp(1 - (beat - 7) / FLY));
+      else {
+        top(f, A);
+        top(f + 1, B);
+        ball.position.lerpVectors(A, B, k);
+        ball.position.y += Math.sin(k * Math.PI) * (0.75 + Math.abs(A.y - B.y) * 0.25);
+      }
+      ball.visible = beat > -FLY && beat < 7 + FLY;
+      const sq = f >= 0 && f < 8 && k < 0.14 ? 1 - Math.sin((k / 0.14) * Math.PI) * 0.35 : 1;
+      ball.scale.set(size / Math.sqrt(sq), size * sq, size / Math.sqrt(sq));
       all.forEach((p, j) => {
         p.y = damp(p.y, H(m[j]), 9, dt);
         p.glow = Math.max(0, p.glow - dt * 2.4);
