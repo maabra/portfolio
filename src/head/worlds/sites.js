@@ -1,51 +1,11 @@
 import * as THREE from 'three';
 import { clamp, damp, seeded, tone } from '../../lib.jsx';
+import { dog } from '../animals.js';
 import { Build } from '../build.js';
 
 // On the shoulders: three small businesses, each with its real website on a big board.
 const X = [-3.85, 0.1, 4.8];
 const SPOT = [[-3.75, -1.7, 0.8], [0.1, -0.55, 1], [4.8, -0.35, 0.85]];
-
-function dog(ctx, kind) {
-  const g = new THREE.Group();
-  const body = new Build();
-  const head = new Build();
-  if (kind === 'cavalier') {
-    const w = '#fff8ec';
-    const c = '#a8501f';
-    body.ball(0.42, w, 0, 0.62, 0, { sz: 1.45 }).ball(0.36, c, 0.08, 0.72, -0.22, { sz: 1.1 }).ball(0.36, w, 0, 0.72, 0.42);
-    for (const [x, z] of [[-0.2, 0.4], [0.2, 0.4], [-0.2, -0.38], [0.2, -0.38]]) body.cyl(0.11, 0.46, w, x, 0, z, { r2: 0.13, seg: 10 }).ball(0.13, w, x, 0.07, z + 0.05, { sy: 0.6, sz: 1.3 });
-    head.ball(0.37, w, 0, 0, 0).ball(0.36, c, -0.13, 0.08, -0.05, { sx: 0.75 }).ball(0.36, c, 0.13, 0.08, -0.05, { sx: 0.75 }).ball(0.2, w, 0, -0.1, 0.3, { sy: 0.8 }).ball(0.075, '#1a0f0a', 0, -0.02, 0.48);
-    for (const k of [-1, 1]) head.ball(0.075, '#1a0f0a', k * 0.15, 0.06, 0.32).ball(0.025, '#ffffff', k * 0.14, 0.09, 0.39).ball(0.2, c, k * 0.38, -0.14, -0.02, { sy: 1.9, sx: 0.55, rz: k * 0.18 });
-    head.ball(0.07, '#e8627a', 0, -0.21, 0.4, { sy: 0.5 });
-  } else {
-    const c = '#ef9a3e';
-    const l = '#ffd49a';
-    const rnd = seeded(3);
-    body.ball(0.5, c, 0, 0.66, 0, { sz: 1.12 }).ball(0.4, l, 0, 0.7, 0.32);
-    for (let i = 0; i < 120; i++) {
-      const u = rnd() * 6.283;
-      const v = Math.acos(rnd() * 2 - 1);
-      const n = new THREE.Vector3(Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u));
-      body.add(new THREE.ConeGeometry(0.1, 0.26, 5).rotateX(Math.PI / 2).lookAt(n), n.z > 0.45 ? l : c, n.x * 0.5, 0.66 + n.y * 0.48, n.z * 0.56);
-    }
-    for (const [x, z] of [[-0.2, 0.3], [0.2, 0.3], [-0.2, -0.3], [0.2, -0.3]]) body.cyl(0.09, 0.3, c, x, 0, z, { seg: 8 }).ball(0.1, l, x, 0.06, z + 0.04, { sy: 0.6, sz: 1.3 });
-    head.ball(0.34, c, 0, 0, 0).ball(0.17, l, 0, -0.08, 0.27, { sy: 0.8 }).ball(0.06, '#1a0f0a', 0, -0.02, 0.43);
-    for (let i = 0; i < 50; i++) { const u = (i / 50) * 6.283; head.add(new THREE.ConeGeometry(0.1, 0.24, 5), i % 2 ? c : l, Math.cos(u) * 0.34, Math.sin(u) * 0.32, -0.06, { rz: u - Math.PI / 2 }); }
-    for (const k of [-1, 1]) head.ball(0.065, '#1a0f0a', k * 0.13, 0.05, 0.3).ball(0.022, '#ffffff', k * 0.12, 0.08, 0.36).add(new THREE.ConeGeometry(0.12, 0.26, 8), c, k * 0.2, 0.36, 0.02, { rz: -k * 0.25 });
-    head.ball(0.055, '#e8627a', 0, -0.17, 0.35, { sy: 0.5 });
-  }
-  const m = ctx.std({ roughness: 0.7 });
-  const h = new THREE.Group();
-  h.add(head.mesh(m));
-  h.position.set(0, kind === 'cavalier' ? 1.18 : 1.2, kind === 'cavalier' ? 0.62 : 0.36);
-  const tail = new THREE.Group();
-  tail.add(new Build().ball(kind === 'cavalier' ? 0.12 : 0.26, kind === 'cavalier' ? '#fff8ec' : '#ffd49a', 0, 0.2, 0, { sy: kind === 'cavalier' ? 2.4 : 1.1 }).mesh(m));
-  tail.position.set(0, kind === 'cavalier' ? 0.8 : 0.95, kind === 'cavalier' ? -0.55 : -0.42);
-  tail.rotation.x = kind === 'cavalier' ? -0.7 : 0.1;
-  g.add(body.mesh(m), h, tail);
-  return Object.assign(g, { head: h, tail });
-}
 
 export function sites(ctx) {
   const { group, inner } = ctx;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clink, damp, seeded, smooth, tone } from '../../lib.jsx';
 import { deal, near } from '../../cards/deal.js';
+import { chick } from '../animals.js';
 import { Build, canvasTexture, rounded } from '../build.js';
 
 // Under the hair: the card game on its meadow.
@@ -9,29 +10,6 @@ const SUIT = ['♠\uFE0E', '♥\uFE0E', '♣\uFE0E', '♦\uFE0E'];
 const SLOTS = [[1, 0], [3, 0], [0.5, 1], [1.5, 1], [2.5, 1], [3.5, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2]].map(([x, row]) => ({ x, y: row * 0.55, row }));
 const W = 1.42;
 const H = 1.98;
-
-export function chick(ctx) {
-  const g = new THREE.Group();
-  const y = '#ffc928';
-  const b = new Build();
-  b.ball(0.5, y, 0, 0.5, 0, { sy: 0.92 }).ball(0.4, y, 0, 1.12, 0.05).ball(0.36, '#fff0b8', 0, 0.45, 0.2, { sy: 0.9 });
-  for (const k of [-1, 1]) {
-    b.ball(0.085, '#1a0f08', k * 0.16, 1.18, 0.385).ball(0.03, '#ffffff', k * 0.14, 1.215, 0.46);
-    b.ball(0.07, '#ff9b7a', k * 0.27, 1.05, 0.33, { sz: 0.5 });
-    b.ball(0.13, '#f08a1c', k * 0.19, 0.04, 0.16, { sy: 0.4, sz: 1.5 });
-  }
-  b.add(new THREE.ConeGeometry(0.1, 0.22, 10), '#f08a1c', 0, 1.07, 0.5, { rx: Math.PI / 2 });
-  b.ball(0.1, y, 0, 1.55, 0, { sy: 1.7 }).ball(0.08, y, 0.1, 1.5, -0.03, { sy: 1.7, rz: -0.5 }).ball(0.08, y, -0.1, 1.5, -0.03, { sy: 1.7, rz: 0.5 });
-  g.add(b.mesh(ctx.std({ roughness: 0.75 })));
-  const wings = [-1, 1].map((k) => {
-    const w = new Build().ball(0.3, '#ffb81c', 0, -0.22, 0, { sx: 0.35, sz: 0.75 }).mesh(ctx.std({ roughness: 0.75 }));
-    w.position.set(k * 0.46, 0.78, 0);
-    g.add(w);
-    return w;
-  });
-  g.wave = (v) => wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * v));
-  return g;
-}
 
 export function meadow(ctx) {
   const { group, inner, calm } = ctx;
@@ -69,7 +47,7 @@ export function meadow(ctx) {
   };
   tree(-Math.PI / 2, 0.75, 1.4); // in the gap between the two top cards
   tree(-0.55, 0.6, 0.95);
-  for (const [a, s] of [[0.75, 1], [2.5, 1.2], [2.66, 0.7]]) {
+  for (const [a, s] of [[0.3, 0.85], [2.5, 1.2], [2.66, 0.7]]) {
     const [x, z] = spot(a, 0.55);
     b.cyl(0.1 * s, 0.26 * s, '#fff0d6', x, 0, z, { r2: 0.07 * s, seg: 10 });
     b.add(new THREE.SphereGeometry(0.24 * s, 16, 8, 0, 6.2832, 0, 1.6), '#d9432f', x, 0.22 * s, z);
@@ -143,8 +121,8 @@ export function meadow(ctx) {
   pile.forEach((c) => ctx.tap(c.children[0], 'stock'));
   const top = make();
   const pip = chick(ctx);
-  pip.position.set(2.75, 0, 2.05);
-  pip.rotation.y = -0.45;
+  pip.position.set(2.78, 0, 2.42);
+  pip.rotation.set(-0.16, -0.45, 0); // leans back a little, he looks up at you
   group.add(pip);
 
   const HAND = new THREE.Vector3(0.85, 0.12, 2.12);

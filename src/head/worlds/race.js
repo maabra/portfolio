@@ -117,25 +117,33 @@ export function race(ctx) {
     b.box(0.17, 0.01, 0.16, (i + k) % 2 ? '#f8efe0' : '#161210', gx.x - T[s0].z * u + T[s0].x * f, 0.11, gx.z + T[s0].x * u + T[s0].z * f, { ry });
   }
   // tyres on the outside of the bends
+  const stands = []; // who already stands where
   for (let i = 0; i < N; i += 5) {
     if (Math.abs(K[i]) < 0.5) continue;
     const side = K[i] > 0 ? 1 : -1;
     const x = P[i].x + T[i].z * side * 1.02;
     const z = P[i].z - T[i].x * side * 1.02;
     if (Math.hypot(x, z) > inner(Math.atan2(z, x)) - 0.05) continue;
+    stands.push({ x, z, r: 0.16 });
     b.ring(0.1, 0.055, i % 2 ? '#241d1a' : '#f4e6cf', x, 0.09, z, { rx: Math.PI / 2, seg: 14 }).ring(0.1, 0.055, '#241d1a', x, 0.2, z, { rx: Math.PI / 2, seg: 14 });
   }
   const cypress = (x, z, s) => b.cyl(0.05 * s, 0.2 * s, '#6e431f', x, 0, z, { seg: 6 }).add(new THREE.SphereGeometry(0.24 * s, 12, 12), '#3f6b36', x, 0.95 * s, z, { sy: 3 });
-  const free = (x, z, d) => P.every((p) => Math.hypot(p.x - x, p.z - z) > d) && Math.hypot(x, z) < inner(Math.atan2(z, x)) - 0.3 && Math.hypot(x, z / 1.15) > 2.45;
+  // three houses first, then the trees: each on its own ground, clear of the road, the wall, the tyres and each other
   let n = 0;
-  for (let i = 0; i < 900 && n < 15; i++) {
+  for (let i = 0; i < 9000 && n < 15; i++) {
+    const house = n < 3 && i < 5000;
+    const r = house ? 0.42 : 0.26;
     const x = rnd() * 12 - 6;
     const z = rnd() * 12 - 6;
-    if (!free(x, z, 1.18)) continue;
+    const own = (q, gap) => Math.hypot(q.x - x, q.z - z) > q.r + r + gap;
+    if (Math.hypot(x, z) > inner(Math.atan2(z, x)) - r - 0.06 || Math.hypot(x, z / 1.15) < 2.2 + r || !P.every((p) => Math.hypot(p.x - x, p.z - z) > 0.88 + r)) continue;
+    if (!stands.every((q) => own(q, house && q.house ? 2.5 : 0.06))) continue;
+    stands.push({ x, z, r, house });
     n++;
-    if (n % 4 === 0) b.soft(0.7, 0.5, 0.6, 0.05, ['#f6e3c4', '#d98a5a', '#8fb9b0'][n % 3], x, 0, z, { ry: rnd() * 6 }).add(new THREE.ConeGeometry(0.56, 0.4, 4), '#b4431f', x, 0.7, z, { ry: 0.78 });
+    if (house) b.soft(0.56, 0.42, 0.48, 0.04, ['#8fb9b0', '#f6e3c4', '#d98a5a'][n % 3], x, 0, z, { ry: 0.3 * n }).add(new THREE.ConeGeometry(0.45, 0.34, 4).rotateY(Math.PI / 4), '#b4431f', x, 0.58, z, { ry: 0.3 * n });
     else cypress(x, z, 0.65 + rnd() * 0.5);
   }
+  if (import.meta.env.DEV) window.__stands = stands;
   group.add(b.mesh(ctx.std({ roughness: 0.8 })));
 
   const mind = new THREE.Mesh(brain(), ctx.phys({ roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.3 }));

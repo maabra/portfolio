@@ -19,9 +19,9 @@ export default function About() {
     ['2026', t('Master of Engineering in Computer Science', 'Magistar inženjer računarstva'), t('Juraj Dobrila University of Pula. The thesis is the bottle belt between my eyes.', 'Sveučilište Jurja Dobrile u Puli. Diplomski je ona traka s bocama među očima.')],
     ['2026', t('Second published paper', 'Drugi objavljeni rad'), 'Comparative Evaluation of Classical Vision Procedures for Relative Liquid Fill-Level Estimation in Bottles under Uncontrolled Imaging Conditions'],
     ['2023', t('First published paper', 'Prvi objavljeni rad'), 'Edge Detection Using Vector Quantization And Local Entropy Measures Applied To Spectrogram Component Extraction'],
-    [t('since 2021', 'od 2021.'), t('Kennel owner', 'Vlasnik uzgajivačnice'), t('Matej’s Angels, Cavaliers and Pomeranians. Dogs, customers and paperwork.', 'Matej’s Angels, kavaliri i pomeranci. Psi, kupci i papirologija.')],
+    [t('since 2021', 'od 2021.'), t('Kennel manager', 'Voditelj uzgajivačnice'), t('Matej’s Angels, Cavaliers and Pomeranians. Dogs, customers and paperwork.', 'Matej’s Angels, kavaliri i pomeranci. Psi, kupci i papirologija.')],
     ['2019', t('IT assistant', 'IT asistent'), t('Vodovod Pula. Networked software. I helped people with it in person or by phone.', 'Vodovod Pula. Umreženi softver i pomoć korisnicima, uživo i telefonom.')],
-    [t('since 2018', 'od 2018.'), t('Apartment rental owner', 'Vlasnik apartmana za najam'), t('Vila Sanja in Premantura. Guests, schedules and whatever breaks.', 'Vila Sanja u Premanturi. Gosti, raspored i sve što se pokvari.')],
+    [t('since 2018', 'od 2018.'), t('Apartment rental manager', 'Voditelj apartmana'), t('Vila Sanja in Premantura. Guests, schedules and whatever breaks.', 'Vila Sanja u Premanturi. Gosti, raspored i sve što se pokvari.')],
     ['2018', t('Archivist', 'Arhivist'), t('City planning office in Zagreb. I archived letters and tender documents.', 'Gradski ured za prostorno uređenje, Zagreb. Arhivirao sam dopise i natječajnu dokumentaciju.')],
   ];
   return (
