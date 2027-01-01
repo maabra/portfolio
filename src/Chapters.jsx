@@ -30,7 +30,7 @@ function Meadow({ t, s, act, more }) {
 const MeadowStory = ({ t }) => (
   <>
     <p>{t('Shuffled cards are often impossible. So the game does it the other way round. It walks through a winning hand first, writes down every card on the way and only then puts them on the table. “Solve it” shows you that hand.', 'Promiješane karte često se ne mogu riješiti. Zato igra radi obrnuto. Prvo prođe kroz dobitnu ruku, zapiše svaku kartu usput i tek ih onda stavi na stol. „Riješi” ti pokaže tu ruku.')}</p>
-    <p>{t('10,000 levels in 100 chapters, a garden to restore, a bird called Pip. Made in Unity, free to play in the browser.', '10 000 razina u 100 poglavlja, vrt koji obnavljaš i ptica Pip. Napravljeno u Unityju, besplatno u pregledniku.')}</p>
+    <p>{t('10,000 levels in 100 chapters, a garden to restore, a bird called Pip. Made in JavaScript, free to play in the browser.', '10 000 razina u 100 poglavlja, vrt koji obnavljaš i ptica Pip. Napravljeno u JavaScriptu, besplatno u pregledniku.')}</p>
     <div className="shots">{['home', 'map', 'garden'].map((n) => <img key={n} src={asset(`cards/shot-${n}.webp`)} alt={t('Screenshot of the game', 'Slika igre')} loading="lazy" />)}</div>
   </>
 );
@@ -43,7 +43,7 @@ function Race({ t, s, act, more }) {
   const sec = (v) => `${v.toFixed(2)} s`;
   return (
     <>
-      <p>{t('This one drives round my brain all day. It is a toy car game with towns, a police that has to see you and far too many cars.', 'Ova mi se po cijele dane vozi oko mozga. Igra s autićima, gradovima, policijom koja te mora vidjeti i previše auta.')}</p>
+      <p>{t('An open-world driving game in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Igra vožnje u otvorenom svijetu. Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
       <Say>{s.off ? t('Out of my head. One moment.', 'Izletio mi je iz glave. Trenutak.') : s.laps ? t(`Lap ${s.laps}: ${sec(s.last)}. Best ${sec(s.best)}.`, `Krug ${s.laps}: ${sec(s.last)}. Najbolji ${sec(s.best)}.`) : s.going ? t('Let go before the bends.', 'Pusti prije zavoja.') : t('Hold to drive, let go before the bends.', 'Drži za vožnju, pusti prije zavoja.')}</Say>
       <div className="keys">
         <button type="button" data-hold className={`key gas ${held ? 'held' : ''}`} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true)(); }} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={hold(false)}
@@ -90,8 +90,8 @@ const BottlesStory = ({ t }) => (
 function Pipes({ t, s, act, more }) {
   return (
     <>
-      <p>{t('In one ear, out the other. My Haskell program breeds melodies: a hundred of them compete and the better half has children. Tap a pipe to change its note.', 'Na jedno uho unutra, na drugo van. Moj program u Haskellu uzgaja melodije: stotinu ih se natječe, a bolja polovica ima djecu. Dodirni cijev da joj promijeniš notu.')}</p>
-      <Say>{s.gen !== undefined ? t(`Generation ${s.gen} of 20`, `Generacija ${s.gen} od 20`) : s.which === 'own' ? t('Your own melody', 'Tvoja melodija') : t('A melody the program really saved', 'Melodija koju je program stvarno spremio')}</Say>
+      <p>{t('In one ear, out the other. My Haskell program breeds melodies: twenty of them compete and the better half has children. Tap a pipe to change its note.', 'Na jedno uho unutra, na drugo van. Moj program u Haskellu uzgaja melodije: dvadeset ih se natječe, a bolja polovica ima djecu. Dodirni cijev da joj promijeniš notu.')}</p>
+      <Say>{s.gen !== undefined ? t(`Generation ${s.gen} of 100`, `Generacija ${s.gen} od 100`) : s.which === 'own' ? t('Your own melody', 'Tvoja melodija') : t('A melody the program really saved', 'Melodija koju je program stvarno spremio')}</Say>
       <div className="keys">
         <button type="button" className="key" onClick={() => act('evolve')}>{t('Breed a new one', 'Uzgoji novu')}</button>
         <button type="button" className="key thin" aria-pressed={!!s.sound} onClick={() => act('sound')}>{s.sound ? t('Mute', 'Utišaj') : t('Listen', 'Slušaj')}</button>

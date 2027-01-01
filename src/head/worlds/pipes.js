@@ -3,22 +3,26 @@ import { clamp, damp, tone } from '../../lib.jsx';
 import { Build, canvasTexture } from '../build.js';
 
 // From ear to ear: a ball hops across eight pipes, their height is the melody.
-// Port of Genetic.hs: 100 melodies of 8 notes, the better half stays, children are cut
-// from two parents and get one new note.
+// Port of Genetic.hs, run like the original with evolve 100 20: 100 generations of 20 melodies
+// with 8 notes. The better half stays, children are cut from two parents and get one new note.
+const GENS = 100;
+const POP = 20;
+const HALF = POP / 2;
 const R = Math.random;
 const note = () => 60 + Math.floor(R() * 24);
 const count = (m, f) => m.slice(1).filter((n, i) => f(Math.abs(n - m[i]))).length;
 const score = (m) => count(m, (d) => d <= 3) - 0.5 * count(m, (d) => d === 0) + 0.3 * new Set(m).size;
 const step = (pop) => {
-  const best = [...pop].sort((a, b) => score(b) - score(a)).slice(0, 50);
-  const pick = () => best[Math.floor(R() * 50)];
-  return [...best, ...Array.from({ length: 50 }, () => {
+  const best = [...pop].sort((a, b) => score(b) - score(a)).slice(0, HALF);
+  const pick = () => best[Math.floor(R() * HALF)];
+  return [...best, ...Array.from({ length: HALF }, () => {
     const p = 1 + Math.floor(R() * 7);
     const c = [...pick().slice(0, p), ...pick().slice(p)];
     c[Math.floor(R() * 8)] = note();
     return c;
   })];
 };
+const first = () => Array.from({ length: POP }, () => Array.from({ length: 8 }, note));
 const SAVED = { m1: [60, 64, 62, 60, 62, 64, 65, 67], v3: [66, 64, 62, 68, 66, 64, 62, 61] };
 const BEAT = 0.34;
 const COLORS = ['#e2492a', '#f08a1d', '#f7c23c', '#8fb53a', '#2f9e8a', '#3b86c4', '#7a5bb5', '#d1477f'];
@@ -89,7 +93,7 @@ export function pipes(ctx) {
     return { g, tube, lip, cap, mat, n: 60, y: 1, glow: 0, dip: 0 };
   });
 
-  // the hundred melodies, one peg each
+  // one peg for each of the twenty melodies, one row for each of the last five generations
   const pegGeo = new THREE.CylinderGeometry(0.1, 0.12, 1, 10).translate(0, 0.5, 0);
   const pegs = new THREE.InstancedMesh(pegGeo, ctx.std({ vertexColors: false, color: 0xffffff, roughness: 0.4 }), 100);
   pegs.castShadow = true;
@@ -141,6 +145,7 @@ export function pipes(ctx) {
     const s = pop.map(score);
     const lo = Math.min(...s);
     const hi = Math.max(...s);
+    pegTo.copyWithin(POP, 0, 100 - POP);
     s.forEach((v, i) => (pegTo[i] = 0.1 + ((v - lo) / (hi - lo || 1)) * 0.75));
     m = [...pop[s.indexOf(hi)]];
   };
@@ -170,11 +175,13 @@ export function pipes(ctx) {
     }
     return size / 0.33;
   };
-  // a hundred of them after twenty rounds
+  // five generations next to each other, the newest at the pipes
   const rest = () => {
-    let p = Array.from({ length: 100 }, () => Array.from({ length: 8 }, note));
-    for (let i = 0; i < 4; i++) p = step(p);
-    p.map(score).forEach((v, i) => (pegTo[i] = 0.12 + Math.max(0, v / 8.6) * 0.7));
+    let p = first();
+    for (let row = 4; row >= 0; row--) {
+      p = step(p);
+      p.map(score).forEach((v, i) => (pegTo[row * POP + i] = 0.12 + Math.max(0, v / 8.6) * 0.7));
+    }
   };
   rest();
   return {
@@ -191,7 +198,8 @@ export function pipes(ctx) {
         rest();
       }
       if (what === 'evolve') {
-        pop = Array.from({ length: 100 }, () => Array.from({ length: 8 }, note));
+        pop = first();
+        pegTo.fill(0.12);
         which = 'new';
         gen = 0;
         genT = 0;
@@ -211,15 +219,15 @@ export function pipes(ctx) {
     },
     active(on) { if (on) tell(); else { sound = false; } },
     tick(dt, time, on) {
-      if (pop && gen < 20) {
+      if (pop && gen < GENS) {
         genT += dt;
-        if (genT > 0.24) {
+        if (genT > 0.055) {
           genT = 0;
           pop = step(pop);
           gen++;
           breed();
-          if (sound && gen < 20) tone(200 + gen * 22, 0.06, { type: 'triangle', vol: 0.05 });
-          if (gen === 20) beat = -1.6;
+          if (sound && gen < GENS && gen % 5 === 0) tone(200 + gen * 4.4, 0.06, { type: 'triangle', vol: 0.05 });
+          if (gen === GENS) beat = -1.6;
           tell();
         }
       }
