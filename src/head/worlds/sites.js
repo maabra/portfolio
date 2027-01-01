@@ -196,7 +196,9 @@ export function sites(ctx) {
       toy.rotation.z = -f * 8;
       [cav, pom].forEach((d, i) => {
         const near = i ? f : 1 - f;
-        d.tail.rotation.z = Math.sin(time * (on === 1 ? 17 : 7) + i) * 0.55;
+        // the long tail of the cavalier swings, the short one of the pom wiggles
+        if (i) d.tail.rotation.z = Math.sin(time * (on === 1 ? 17 : 7) + i) * 0.55;
+        else d.tail.rotation.set(0, Math.sin(time * (on === 1 ? 10 : 5)) * 0.3, Math.sin(time * (on === 1 ? 10 : 5) - 0.9) * 0.1);
         d.head.rotation.set(-0.12 + near * 0.3, Math.sin(time * 0.8 + i * 2) * 0.25 + (i ? -0.4 : 0.4), Math.sin(time * 0.6 + i) * 0.14);
         d.position.y = Math.abs(Math.sin(time * (i ? 7.5 : 6) + i)) * (0.03 + near * 0.18 * live) + Math.sin(hop[1] * Math.PI) * 0.7;
         d.rotation.y = i ? -0.55 : 0.4;

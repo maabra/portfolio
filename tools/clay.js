@@ -35,6 +35,24 @@ export class Clay {
     } });
     return this;
   }
+  // one smooth lock of hair through many points, each with its own radius
+  strand(color, pts, { k = 0.02 } = {}) {
+    const at = [0, 1, 2].map((i) => pts.reduce((v, q) => v + q[i], 0) / pts.length);
+    const R = Math.max(...pts.map((q) => Math.hypot(q[0] - at[0], q[1] - at[1], q[2] - at[2]) + q[3]));
+    this.forms.push({ k, c: new THREE.Color(color), x: at[0], y: at[1], z: at[2], R, box: [0, 1, 2].map((i) => Math.min(...pts.map((q) => q[i] - q[3]))).concat([0, 1, 2].map((i) => Math.max(...pts.map((q) => q[i] + q[3])))), d: (px, py, pz) => {
+      let d = 1e9;
+      for (let i = 1; i < pts.length; i++) {
+        const p = pts[i - 1];
+        const q = pts[i];
+        const [bx, by, bz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+        const [u, v, w] = [px - p[0], py - p[1], pz - p[2]];
+        const t = Math.min(1, Math.max(0, (u * bx + v * by + w * bz) / (bx * bx + by * by + bz * bz)));
+        d = Math.min(d, Math.hypot(u - bx * t, v - by * t, w - bz * t) - p[3] - (q[3] - p[3]) * t);
+      }
+      return d;
+    } });
+    return this;
+  }
   // paint on the finished surface
   dye(color, x, y, z, a, b = a, c = a, { soft = 0.12, rot, mix = 1 } = {}) {
     this.dyes.push({ c: new THREE.Color(color), x, y, z, a, b, c2: c, soft, mix, m: turned(rot) });

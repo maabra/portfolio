@@ -1,6 +1,7 @@
 // node tools/animals.mjs : models Pip and the two dogs and writes public/models/animals.bin.
 // Done here and not in the browser, because it would cost a slow phone more than a second.
 import fs from 'node:fs';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { Clay } from './clay.js';
 
 const both = (f) => [-1, 1].forEach(f);
@@ -55,10 +56,28 @@ const save = (name, clay, step) => {
     head.egg(c, k * 0.4, 0.0, -0.04, 0.1, 0.27, 0.19, { k: 0.06, rot: [0, 0, k * 0.16] });
     head.egg(c, k * 0.455, -0.2, -0.03, 0.095, 0.24, 0.175, { k: 0.1, rot: [0, 0, k * 0.08] });
   });
-  tail.limb(w, [0, 0, 0], [0, 0.16, -0.2], 0.085, 0.11).limb(w, [0, 0.16, -0.2], [0, 0.42, -0.3], 0.11, 0.045);
+  // the tail goes out to the side and curls up, chestnut at the root, then white with long hair hanging from it
+  const spine = new CatmullRomCurve3([[0, 0, 0.06], [-0.16, 0.03, -0.18], [-0.4, 0.14, -0.3], [-0.64, 0.38, -0.32], [-0.74, 0.7, -0.28], [-0.64, 0.98, -0.22], [-0.44, 1.1, -0.16]].map((q) => new Vector3(...q)));
+  // long strands run along the tail side by side, the outer ones end earlier and peel away in a point
+  const ease = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < 7; i++) for (const layer of i ? [-1, 1] : [0]) {
+    const end = 1 - i * 0.083 - (layer > 0 ? 0.04 : 0);
+    const pts = [];
+    for (let j = 0; j <= 30; j++) {
+      const t = j / 30;
+      const u = end * t;
+      const along = spine.getTangentAt(u);
+      const out = new Vector3(-along.y, along.x, 0).normalize();
+      if (out.x > 0 && u < 0.75) out.negate();
+      const q = spine.getPointAt(u).addScaledVector(out, i * 0.066 * ease(u / 0.5) + 0.075 * t ** 5 + 0.014 * Math.sin(u * 13 + i * 1.3)).addScaledVector(along, 0.1 * t ** 5);
+      pts.push([q.x, q.y, q.z + layer * (0.055 * Math.sin(Math.PI * Math.min(1, t * 1.05)) + 0.01), 0.068 * (1 + 0.28 * Math.sin(Math.PI * t)) * (t < 0.55 ? 1 : 1 - 0.74 * ((t - 0.55) / 0.45) ** 1.5)]);
+    }
+    tail.strand(w, pts, { k: 0.03 });
+  }
+  tail.dye(c, -0.08, 0.04, -0.08, 0.3, 0.3, 0.3, { soft: 0.12 });
   save('cavalier', body, 0.05);
   save('cavalier head', head, 0.039);
-  save('cavalier tail', tail, 0.045);
+  save('cavalier tail', tail, 0.028);
 }
 
 {
