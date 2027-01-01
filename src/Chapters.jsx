@@ -103,7 +103,7 @@ function Pipes({ t, s, act, more }) {
 }
 const PipesStory = ({ t }) => (
   <>
-    <p>{t('A university project with Loris Lukić and Daniel Vorić. Each melody has eight notes. A child is cut from two parents and gets one new note.', 'Projekt za faks s Lorisom Lukićem i Danielom Vorićem. Svaka melodija ima osam nota. Dijete se izreže iz dva roditelja i dobije jednu novu notu.')}</p>
+    <p>{t('A university project in a team of three. Each melody has eight notes. A child is cut from two parents and gets one new note.', 'Projekt za faks u timu od troje. Svaka melodija ima osam nota. Dijete se izreže iz dva roditelja i dobije jednu novu notu.')}</p>
     <p>{t('With our first rule, small steps are good, everything slid towards one note. So we took points away for repeating and gave some for variety.', 'Po prvom pravilu, mali koraci su dobri, sve je klizilo prema jednoj noti. Zato smo oduzeli bodove za ponavljanje i dodali ih za raznolikost.')}</p>
   </>
 );
