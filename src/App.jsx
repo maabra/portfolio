@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { clamp, Lang, useT } from './lib.jsx';
+import { asset, clamp, Lang, useT } from './lib.jsx';
 import { magnet } from './snap.js';
 import { mountStage } from './head/stage.js';
 import { CHAPTERS } from './Chapters.jsx';
@@ -87,7 +87,10 @@ function Head({ lang, setLang }) {
           <div className="words">
             <h1><span>Matej</span> <span>Abramović</span></h1>
             <p>{t('I write software, in Premantura. Everything below can be experienced.', 'Pišem softver, u Premanturi. Sve ispod možeš doživjeti.')}</p>
-            <button type="button" className="key" onClick={() => go(1)}>{t('Open my head', 'Otvori mi glavu')}</button>
+            <div className="keys">
+              <button type="button" className="key" onClick={() => go(1)}>{t('Open my head', 'Otvori mi glavu')}</button>
+              <a className="key thin" href={asset(t('cv/Matej-Abramovic-CV-EN.pdf', 'cv/Matej-Abramovic-CV-HR.pdf'))} download>{t('Download CV', 'Preuzmi CV')}</a>
+            </div>
           </div>
         </section>
         {CHAPTERS.map((C, i) => (

@@ -17,7 +17,7 @@ const Say = ({ children }) => <p className="say" role="status">{children}</p>;
 function Meadow({ t, s, act, more }) {
   return (
     <>
-      <p>{t('Right under the hair grows a meadow. It belongs to my card game with 10,000 levels. Tap a card that is one higher or one lower than yours.', 'Odmah ispod kose raste livada. Pripada mojoj kartaškoj igri s 10 000 razina. Dodirni kartu koja je za jedan veća ili manja od tvoje.')}</p>
+      <p>{t('Right under the hair grows a meadow. It belongs to my card game with an abundance of levels. Tap a card that is one higher or one lower than yours.', 'Odmah ispod kose raste livada. Pripada mojoj kartaškoj igri s obiljem razina. Dodirni kartu koja je za jedan veća ili manja od tvoje.')}</p>
       <Say>{s.won ? t('The meadow is empty. Tap it for a new hand.', 'Livada je prazna. Dodirni je za novu ruku.') : s.stuck ? t('Nothing left. Press “Solve it” and watch how it goes.', 'Nema više poteza. Pritisni „Riješi” i gledaj kako ide.') : s.auto ? t('This is the hand the cards were dealt from.', 'Od ove su ruke karte podijeljene.') : s.run > 1 ? t(`${s.run} in a row`, `${s.run} u nizu`) : s.none ? t('Nothing fits. Take a card from the pile.', 'Ništa ne pristaje. Uzmi kartu s hrpe.') : t(`${s.left ?? 11} cards on the grass`, `Na travi: ${s.left ?? 11}`)}</Say>
       <div className="keys">
         <button type="button" className="key" onClick={() => act('solve')}>{s.auto ? t('Stop', 'Stani') : t('Solve it', 'Riješi')}</button>
@@ -80,7 +80,7 @@ function Bottles({ t, s, act, more }) {
 }
 const BottlesStory = ({ t }) => (
   <>
-    <p>{t('No machine learning, on purpose. I wanted to know how far four classical methods get with 36 phone photos taken in ordinary rooms. I marked 65 bottles by hand, ran every method on every photo and counted.', 'Bez strojnog učenja, namjerno. Htio sam znati dokle četiri klasične metode dođu s 36 fotografija s mobitela, slikanih u običnim sobama. Ručno sam označio 65 boca, pustio svaku metodu na svaku sliku i brojao.')}</p>
+    <p>{t('No model training, on purpose. I wanted to know how far four classical methods get with 36 phone photos taken in ordinary rooms. I marked 65 bottles by hand, ran every method on every photo and counted.', 'Bez treniranja modela, namjerno. Htio sam znati dokle četiri klasične metode dođu s 36 fotografija s mobitela, slikanih u običnim sobama. Ručno sam označio 65 boca, pustio svaku metodu na svaku sliku i brojao.')}</p>
     <p>{t('With an average error of 14 to 17 points none of them is ready for a real line. A fixed camera, even light and one type of bottle would help more than a fifth method.', 'S prosječnom pogreškom od 14 do 17 bodova nijedna nije spremna za pravu traku. Nepomična kamera, ravnomjerno svjetlo i jedna vrsta boce pomogli bi više od pete metode.')}</p>
     <p>{t('On this belt each bottle gets a real result from the thesis, with its real error. That is why the program sometimes throws out a full one.', 'Na ovoj traci svaka boca dobije pravi rezultat iz diplomskog, s pravom pogreškom. Zato program ponekad izbaci punu.')}</p>
   </>
