@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, seeded, tone } from '../../lib.jsx';
 import { dog } from '../animals.js';
+import { sailboat } from '../boat.js';
 import { Build } from '../build.js';
 
 // On the shoulders: three small businesses, each with its real website on a big board.
@@ -17,18 +18,22 @@ export function sites(ctx) {
     x.fillRect(-12, -12, 9.75, 24);
     x.fillStyle = '#a99b88';
     x.fillRect(2.55, -12, 10, 24);
-    // the sea follows the edge of the shoulder
-    const coast = (d) => { for (let i = 0; i <= 40; i++) { const u = i / 40; const w = d + Math.sin(i * 0.8 + d * 4) * 0.07; x.lineTo(-7.2 + u * 4.95 - w * 0.77, -3.2 + u * 5.2 + w * 0.64); } };
-    x.fillStyle = '#2aa3b8';
+    // the sea follows the edge of the shoulder and opens into a bay in front of the villa
+    const shore = new THREE.SplineCurve([[-7.4, -3.4], [-6.2, -2.15], [-5.3, -1.17], [-4.6, -0.55], [-3.9, -0.2], [-3.1, -0.06], [-2, 0]].map((p) => new THREE.Vector2(...p)));
+    const coast = (d) => { for (let i = 0; i <= 60; i++) { const p = shore.getPoint(i / 60); const t = shore.getTangent(i / 60); const w = d + Math.sin(i * 0.55 + d * 4) * 0.05; x.lineTo(p.x - t.y * w, p.y + t.x * w); } };
+    const sea = (d, color) => { x.fillStyle = color; x.beginPath(); coast(d); x.lineTo(-2, 12); x.lineTo(-12, 12); x.lineTo(-12, -3.4); x.fill(); };
+    x.save();
     x.beginPath();
-    coast(0);
-    x.lineTo(-2.25, 12);
-    x.lineTo(-12, 12);
-    x.lineTo(-12, -3.4);
-    x.fill();
+    x.rect(-12, -12, 9.75, 24);
+    x.clip();
+    sea(-0.12, '#d9b677');
+    sea(0, '#35b0bf');
+    sea(0.42, '#2aa3b8');
+    sea(0.9, '#2093ae');
     x.strokeStyle = 'rgba(255,255,255,.8)';
-    x.lineWidth = 0.08;
-    for (const k of [0.08, 0.5, 0.95]) { x.beginPath(); coast(k); x.stroke(); }
+    x.lineWidth = 0.07;
+    for (const k of [0.05, 0.42]) { x.beginPath(); coast(k); x.stroke(); }
+    x.restore();
     for (let i = 0; i < 2600; i++) { x.fillStyle = i % 2 ? 'rgba(50,90,30,.25)' : 'rgba(220,240,150,.3)'; x.fillRect(-2.25 + rnd() * 4.8, rnd() * 12 - 6, 0.035, 0.12); }
     x.strokeStyle = 'rgba(70,58,46,.35)';
     x.lineWidth = 0.05;
@@ -77,12 +82,11 @@ export function sites(ctx) {
       b.ball(0.7 * s, '#4c8b35', x, 1.72 * s, z, { sy: 0.5 }).ball(0.5 * s, '#6aa63f', x + 0.2 * s, 1.95 * s, z + 0.1, { sy: 0.5 });
     }
     // parasol and two beds
-    b.cyl(0.035, 1.1, '#ffffff', 0.9, 0, 1.05).add(new THREE.ConeGeometry(0.62, 0.32, 8), '#e2492a', 0.9, 1.2, 1.05);
-    for (const x of [0.45, 1.35]) b.box(0.32, 0.1, 0.8, '#fffaf0', x, 0.14, 1.1).box(0.32, 0.36, 0.08, '#fffaf0', x, 0.18, 0.72, { rx: -0.4 });
+    b.cyl(0.035, 1.1, '#ffffff', 0.98, 0, 0.88).add(new THREE.ConeGeometry(0.62, 0.32, 8), '#e2492a', 0.98, 1.2, 0.88);
+    for (const x of [0.53, 1.43]) b.box(0.32, 0.1, 0.8, '#fffaf0', x, 0.14, 0.93).box(0.32, 0.36, 0.08, '#fffaf0', x, 0.18, 0.55, { rx: -0.4 });
     spots[0].add(b.mesh(paint));
   }
-  const boat = new Build().ball(0.4, '#fffaf0', 0, 0.12, 0, { sx: 1.5, sy: 0.5, sz: 0.7 }).box(1.0, 0.04, 0.36, '#c98a4b', 0, 0.26, 0).cyl(0.03, 1.4, '#8a4a22', 0, 0.25, 0, { seg: 6 }).add(new THREE.ConeGeometry(0.5, 1.15, 3), '#ffd06a', 0.2, 1.0, 0, { sz: 0.08 }).mesh(paint);
-  boat.scale.setScalar(0.72);
+  const boat = sailboat(ctx, paint);
   group.add(boat);
   const glow = ctx.std({ color: 0xffd98a, vertexColors: false, emissive: 0xffb84a, emissiveIntensity: 0 });
   for (const x of [-1.2, 0.5]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.56), glow); m.position.set(x, 0.72, -0.035); spots[0].add(m); }
@@ -104,7 +108,7 @@ export function sites(ctx) {
   const pom = dog(ctx, 'pom');
   pom.position.set(1.0, 0, 0.7);
   spots[1].add(cav, pom);
-  const toy = new Build().ball(0.2, '#e2492a', 0, 0.2, 0).ring(0.2, 0.03, '#fff3d6', 0, 0.2, 0).mesh(paint);
+  const toy = new Build().ball(0.2, '#e2492a', 0, 0, 0).ring(0.2, 0.03, '#fff3d6', 0, 0, 0).mesh(paint);
   spots[1].add(toy);
 
   // ---- the metalwork shop ----
@@ -181,18 +185,17 @@ export function sites(ctx) {
         b.scale.setScalar(s);
         b.children[1].material.color.setScalar(damp(b.children[1].material.color.r, i === on ? 0.95 : 0.6, 6, dt));
       });
-      const sail = 0.5 + Math.sin(time * 0.35) * 0.42;
-      boat.position.x = -4.95 + sail * 1.75;
-      boat.position.z = -0.95 + sail * 2.0;
-      boat.rotation.y = -0.85;
-      boat.position.y = Math.sin(time * 1.6) * 0.04;
-      boat.rotation.z = Math.sin(time * 1.3) * 0.06;
+      // the boat lies in the bay and drifts a little
+      const drift = Math.sin(time * 0.35) * 0.1;
+      boat.rotation.y = -0.76 + Math.sin(time * 0.27) * 0.05;
+      boat.position.set(-3.16 + drift * 0.45, 0, 0.9 + drift * 0.45);
+      boat.sail(time, Math.sin(hop[0] * Math.PI));
       glow.emissiveIntensity = damp(glow.emissiveIntensity, on === 0 ? 1.3 : 0.1, 5, dt);
       // the ball goes from dog to dog
       const live = on === 1 ? 1 : 0.35;
       const t = (time * 0.5 * (on === 1 ? 1 : 0.6)) % 2;
       const f = t < 1 ? t : 2 - t;
-      toy.position.set(-0.35 + f * 1.1, Math.abs(Math.sin(t * Math.PI * 2)) * 0.8 * live, 2.05 - f * 0.55);
+      toy.position.set(-0.3 + f * 1.05, 0.235 + Math.abs(Math.sin(t * Math.PI * 2)) * 0.8 * live, 2.2 - f * 0.65); // turns around its centre, so it never dips into the grass
       toy.rotation.z = -f * 8;
       [cav, pom].forEach((d, i) => {
         const near = i ? f : 1 - f;
