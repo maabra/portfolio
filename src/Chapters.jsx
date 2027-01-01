@@ -43,7 +43,7 @@ function Race({ t, s, act, more }) {
   const sec = (v) => `${v.toFixed(2)} s`;
   return (
     <>
-      <p>{t('This game drives round my brain all day. Open world in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Ova mi se igra po cijele dane vozi oko mozga. Otvoreni svijet, Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
+      <p>{t('This game drives round my brain all day. Open world in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Ova mi se igra po cijele dane mota oko glave. Otvoreni svijet, Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
       <Say>{s.off ? t('Out of my head. One moment.', 'Izletio mi je iz glave. Trenutak.') : s.laps ? t(`Lap ${s.laps}: ${sec(s.last)}. Best ${sec(s.best)}.`, `Krug ${s.laps}: ${sec(s.last)}. Najbolji ${sec(s.best)}.`) : s.going ? t('Let go before the bends.', 'Pusti prije zavoja.') : t('Hold to drive, let go before the bends.', 'Drži za vožnju, pusti prije zavoja.')}</Say>
       <div className="keys">
         <button type="button" data-hold className={`key gas ${held ? 'held' : ''}`} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true)(); }} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={hold(false)}
