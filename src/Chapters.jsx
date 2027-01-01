@@ -43,7 +43,7 @@ function Race({ t, s, act, more }) {
   const sec = (v) => `${v.toFixed(2)} s`;
   return (
     <>
-      <p>{t('This one drives round my brain all day. An open-world driving game in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Ova mi se po cijele dane vozi oko mozga. Igra vožnje u otvorenom svijetu. Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
+      <p>{t('This game drives round my brain all day. Open world in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Ova mi se igra po cijele dane vozi oko mozga. Otvoreni svijet, Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
       <Say>{s.off ? t('Out of my head. One moment.', 'Izletio mi je iz glave. Trenutak.') : s.laps ? t(`Lap ${s.laps}: ${sec(s.last)}. Best ${sec(s.best)}.`, `Krug ${s.laps}: ${sec(s.last)}. Najbolji ${sec(s.best)}.`) : s.going ? t('Let go before the bends.', 'Pusti prije zavoja.') : t('Hold to drive, let go before the bends.', 'Drži za vožnju, pusti prije zavoja.')}</Say>
       <div className="keys">
         <button type="button" data-hold className={`key gas ${held ? 'held' : ''}`} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true)(); }} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={hold(false)}
@@ -143,9 +143,9 @@ const ChatStory = ({ t }) => (
 
 // ---------- 6: on the shoulders ----------
 export const SITES = (t) => [
-  { name: 'Vila Sanja', shots: 'vila', url: 'www.vilasanja.com', code: 'vila-sanja-web', text: t('The apartments I manage in Premantura. English, Croatian and German live in one file. A Python script shrinks the photos so the page opens fast on a phone.', 'Apartmani koje vodim u Premanturi. Engleski, hrvatski i njemački žive u jednoj datoteci, a Python skripta smanjuje slike da se stranica na mobitelu otvori brzo.') },
-  { name: 'Matej’s Angels', shots: 'angels', url: 'www.matejsangels.com', code: 'matejs-angels-web', text: t('My kennel. Each English page knows its Croatian twin. If I change one and forget the other, the build stops and tells me.', 'Moja uzgajivačnica. Svaka engleska stranica zna svoju hrvatsku blizanku. Ako jednu promijenim, a drugu zaboravim, izrada stane i javi mi.') },
-  { name: 'A.S. Metal', shots: 'metal', url: 'www.asmetal.hr', code: 'testasmetal', text: t('A metalwork shop from Pula. Seven plain HTML pages and two small scripts. It did not need more, so it did not get more.', 'Bravarija iz Pule. Sedam običnih HTML stranica i dvije male skripte. Više joj nije trebalo pa više nije ni dobila.') },
+  { name: 'Vila Sanja', shots: 'vila', url: 'www.vilasanja.com', code: 'vila-sanja-web', text: t('My apartments in Premantura. Plain HTML, CSS and JavaScript, with one translation dictionary for three languages. A Python script generates WebP images in several sizes for srcset.', 'Moji apartmani u Premanturi. Čisti HTML, CSS i JavaScript, uz jedan rječnik prijevoda za tri jezika. Python skripta generira WebP slike u više veličina za srcset.') },
+  { name: 'Matej’s Angels', shots: 'angels', url: 'www.matejsangels.com', code: 'matejs-angels-web', text: t('My kennel. A Python generator builds the pages from templates and JSON. GitHub Actions checks links and hreflang pairs. A page without its twin does not pass.', 'Moja uzgajivačnica. Generator u Pythonu slaže stranice iz predložaka i JSON-a. GitHub Actions provjerava poveznice i hreflang parove. Stranica bez blizanke ne prolazi.') },
+  { name: 'A.S. Metal', shots: 'metal', url: 'www.asmetal.hr', code: 'testasmetal', text: t('A metalwork shop from Pula. Seven HTML pages and a gallery in JavaScript that reads an image manifest, with preloading and keyboard control. It did not need more, so it did not get more.', 'Bravarija iz Pule. Sedam HTML stranica i galerija u JavaScriptu koja čita manifest slika, uz predučitavanje i upravljanje tipkovnicom. Više joj nije trebalo pa više nije ni dobila.') },
 ];
 function Sites({ t, s, act, more }) {
   const on = s.on ?? 0;
@@ -153,7 +153,7 @@ function Sites({ t, s, act, more }) {
   const x = list[on];
   return (
     <>
-      <p>{t('Three websites that real people use to book a room, meet a dog and ask for a new gate.', 'Tri stranice preko kojih pravi ljudi rezerviraju sobu, upoznaju psa i traže novu ogradu.')}</p>
+      <p>{t('Three static websites without a framework. Their users book a room, meet a dog and ask for a new gate.', 'Tri statičke stranice bez frameworka. Korisnici preko njih rezerviraju sobu, upoznaju psa i traže novu ogradu.')}</p>
       <Pick label={t('Websites', 'Web stranice')} value={on} onPick={(i) => act('pick', i)} items={list.map((q, i) => [i, q.name])} />
       <p className="note" key={x.name}>{x.text}</p>
       <div className="keys"><a className="key" href={`https://${x.url}`} target="_blank" rel="noreferrer">{x.url}</a><button type="button" className="key thin" onClick={more}>{t('Preview', 'Pregled')}</button></div>
