@@ -43,7 +43,7 @@ function Race({ t, s, act, more }) {
   const sec = (v) => `${v.toFixed(2)} s`;
   return (
     <>
-      <p>{t('An open-world driving game in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Igra vožnje u otvorenom svijetu. Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
+      <p>{t('This one drives round my brain all day. An open-world driving game in Unity and C#, with raycast suspension, line-of-sight police AI and data-driven vehicles.', 'Ova mi se po cijele dane vozi oko mozga. Igra vožnje u otvorenom svijetu. Unity i C#, raycast ovjes, policijski AI s provjerom vidljivosti i vozila iz konfiguracijskih datoteka.')}</p>
       <Say>{s.off ? t('Out of my head. One moment.', 'Izletio mi je iz glave. Trenutak.') : s.laps ? t(`Lap ${s.laps}: ${sec(s.last)}. Best ${sec(s.best)}.`, `Krug ${s.laps}: ${sec(s.last)}. Najbolji ${sec(s.best)}.`) : s.going ? t('Let go before the bends.', 'Pusti prije zavoja.') : t('Hold to drive, let go before the bends.', 'Drži za vožnju, pusti prije zavoja.')}</Say>
       <div className="keys">
         <button type="button" data-hold className={`key gas ${held ? 'held' : ''}`} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); hold(true)(); }} onPointerUp={hold(false)} onPointerCancel={hold(false)} onLostPointerCapture={hold(false)}
@@ -90,7 +90,7 @@ const BottlesStory = ({ t }) => (
 function Pipes({ t, s, act, more }) {
   return (
     <>
-      <p>{t('In one ear, out the other. My Haskell program breeds melodies: twenty of them compete and the better half has children. Tap a pipe to change its note.', 'Na jedno uho unutra, na drugo van. Moj program u Haskellu uzgaja melodije: dvadeset ih se natječe, a bolja polovica ima djecu. Dodirni cijev da joj promijeniš notu.')}</p>
+      <p>{t('In one ear, out the other. A genetic algorithm in Haskell that composes melodies, with a population of 20, elitist selection, one-point crossover and mutation. Tap a pipe to change its note.', 'Na jedno uho unutra, na drugo van. Genetski algoritam u Haskellu za skladanje melodija: populacija od 20, elitistička selekcija, križanje u jednoj točki i mutacija. Dodirni cijev da joj promijeniš notu.')}</p>
       <Say>{s.gen !== undefined ? t(`Generation ${s.gen} of 100`, `Generacija ${s.gen} od 100`) : s.which === 'own' ? t('Your own melody', 'Tvoja melodija') : t('A melody the program really saved', 'Melodija koju je program stvarno spremio')}</Say>
       <div className="keys">
         <button type="button" className="key" onClick={() => act('evolve')}>{t('Breed a new one', 'Uzgoji novu')}</button>
